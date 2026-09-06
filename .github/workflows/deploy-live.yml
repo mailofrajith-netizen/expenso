@@ -151,6 +151,10 @@ jobs:
           envs: RUN_MIGRATIONS
           script: |
             set -e
+            # Printed so the log proves WHICH version of this workflow ran.
+            # GitHub's "Re-run jobs" button replays the original commit, so if this
+            # SHA is not the one you expect, start a fresh "Run workflow" instead.
+            echo "=== deploying commit ${{ github.sha }} ==="
             cd "${{ secrets.API_PATH }}"
 
             # Laravel 12 needs PHP >= 8.2 — pick the first suitable binary.
@@ -167,17 +171,44 @@ jobs:
             # .env lives only on the server — refuse to deploy if it vanished.
             [ -f .env ] || { echo "FATAL: .env missing at ${{ secrets.API_PATH }}"; exit 1; }
 
-            tar -xzf deploy-api.tar.gz
+            # Unpack to a staging dir so we can swap vendor/ atomically.
+            rm -rf .deploy_api
+            mkdir .deploy_api
+            tar -xzf deploy-api.tar.gz -C .deploy_api
             rm -f deploy-api.tar.gz
+            [ -f .deploy_api/artisan ] || { echo "FATAL: bad API package (no artisan)"; exit 1; }
+            [ -f .deploy_api/vendor/autoload.php ] || { echo "FATAL: bad API package (no vendor)"; exit 1; }
 
-            # The compiled package manifest is NOT shipped (it is excluded from the
-            # tar), so whatever is on the server is left over from an older install.
-            # If that install had dev dependencies, the manifest still names
-            # Laravel\Pail\PailServiceProvider — which a --no-dev vendor no longer
-            # has, and Laravel dies on boot with "Class not found" before artisan
-            # can even run. Deleting it first lets Laravel rebuild it from the
-            # vendor tree we just shipped. Must happen BEFORE any artisan call.
+            # Replace vendor/ WHOLESALE rather than extracting over the top.
+            # Extracting merges, which leaves packages from older installs behind
+            # along with their entry in vendor/composer/installed.json — and that
+            # file is what Laravel rebuilds its package manifest from. A stale
+            # laravel/pail entry there is exactly what killed the first deploy.
+            rm -rf vendor.old
+            # NB: written as a full if, not `[ -d vendor ] && mv ...` — the latter
+            # returns non-zero when vendor/ is absent and `set -e` would abort.
+            if [ -d vendor ]; then mv vendor vendor.old; fi
+            mv .deploy_api/vendor vendor
+
+            # Everything else copies over the top, which preserves .env and any
+            # uploads under storage/app/.
+            cp -rf .deploy_api/. ./
+            rm -rf .deploy_api
+
+            # The compiled manifest is build output and is never shipped, so the
+            # copy on disk is stale by definition. Delete it BEFORE any artisan
+            # call so Laravel rebuilds it from the vendor tree we just installed.
             rm -f bootstrap/cache/*.php
+
+            echo "--- post-install diagnostics ---"
+            echo "bootstrap/cache: $(ls bootstrap/cache/ 2>/dev/null | tr '\n' ' ')"
+            if grep -q '"name": "laravel/pail"' vendor/composer/installed.json 2>/dev/null; then
+              echo "FATAL: vendor/composer/installed.json still lists laravel/pail."
+              echo "The --no-dev vendor tree did not land. Not touching the database."
+              exit 1
+            fi
+            echo "vendor is --no-dev (no pail) — ok"
+            echo "--------------------------------"
 
             if [ "$RUN_MIGRATIONS" = "true" ]; then
               $PHP_BIN artisan migrate --force
@@ -189,6 +220,11 @@ jobs:
             $PHP_BIN artisan route:clear
             $PHP_BIN artisan view:clear
             $PHP_BIN artisan cache:clear
+
+            # Only now that everything has booted cleanly is the old vendor tree
+            # safe to drop. If any step above failed, vendor.old is still there to
+            # roll back to by hand.
+            rm -rf vendor.old
             echo "API deploy complete."
 
       - name: Install web panel (swap in new build, drop stale assets)
