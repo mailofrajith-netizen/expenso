@@ -1,0 +1,213 @@
+name: Deploy to LIVE
+
+# Expenso has no testing instance — this deploys straight to production.
+#
+#   • AUTOMATIC : every push to `main` deploys the API + web panel.
+#   • MANUAL    : Actions ▸ "Deploy to LIVE" ▸ Run workflow — lets you pick
+#                 what to deploy (both / api / web) and whether to migrate.
+#
+# To turn OFF auto-deploy and go manual-only, comment out the `push:` block below.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'What to deploy'
+        type: choice
+        options: [both, api, web]
+        default: both
+      run_migrations:
+        description: 'Run database migrations'
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+env:
+  # On a `push` the inputs are empty, so these fall back to "everything".
+  TARGET: ${{ github.event.inputs.target || 'both' }}
+  RUN_MIGRATIONS: ${{ github.event.inputs.run_migrations || 'true' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show what this run will do
+        run: |
+          echo "Target        : $TARGET"
+          echo "Run migrations: $RUN_MIGRATIONS"
+          echo "Commit        : ${{ github.sha }}"
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── Backend (Laravel → api.clodexit.com) ────────────────────────────────
+      - name: Set up PHP
+        if: env.TARGET == 'both' || env.TARGET == 'api'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, bcmath, ctype, fileinfo, openssl, pdo, tokenizer, xml, curl, zip, gd
+          tools: composer:v2
+
+      - name: Install PHP dependencies
+        if: env.TARGET == 'both' || env.TARGET == 'api'
+        working-directory: expenso-api
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Package the API (no secrets, no logs)
+        if: env.TARGET == 'both' || env.TARGET == 'api'
+        run: |
+          set -e
+          tar -czf deploy-api.tar.gz \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='storage/logs/*.log' \
+            --exclude='storage/framework/cache/*' \
+            --exclude='storage/framework/sessions/*' \
+            --exclude='storage/framework/views/*' \
+            --exclude='bootstrap/cache/*.php' \
+            --exclude='public/storage' \
+            --exclude='*.zip' \
+            -C expenso-api .
+          ls -lh deploy-api.tar.gz
+
+      # ── Frontend (React SPA → clodexit.com) ─────────────────────────────────
+      - name: Set up Node
+        if: env.TARGET == 'both' || env.TARGET == 'web'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: expenso_web/package-lock.json
+
+      - name: Build the web panel
+        if: env.TARGET == 'both' || env.TARGET == 'web'
+        working-directory: expenso_web
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.clodexit.com/api/v1' }}
+        run: |
+          # npm ci occasionally dies with esbuild ETXTBSY on GitHub runners:
+          # esbuild's postinstall executes the binary it has just written and the
+          # write is still open. Purely transient — retry once from a clean slate.
+          npm ci --no-audit --no-fund || {
+            echo "npm ci failed (likely transient esbuild ETXTBSY) — retrying once"
+            rm -rf node_modules
+            npm ci --no-audit --no-fund
+          }
+          npm run build
+          test -f dist/index.html
+          test -f dist/.htaccess   # SPA rewrite rules must ship with the build
+
+      - name: Package the web panel
+        if: env.TARGET == 'both' || env.TARGET == 'web'
+        run: |
+          set -e
+          tar -czf deploy-web.tar.gz -C expenso_web/dist .
+          ls -lh deploy-web.tar.gz
+
+      # ── Upload ──────────────────────────────────────────────────────────────
+      - name: Upload API package
+        if: env.TARGET == 'both' || env.TARGET == 'api'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: deploy-api.tar.gz
+          target: ${{ secrets.API_PATH }}
+
+      - name: Upload web package
+        if: env.TARGET == 'both' || env.TARGET == 'web'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: deploy-web.tar.gz
+          target: ${{ secrets.WEB_PATH }}
+
+      # ── Install on the server ───────────────────────────────────────────────
+      - name: Install API, migrate, rebuild caches
+        if: env.TARGET == 'both' || env.TARGET == 'api'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          envs: RUN_MIGRATIONS
+          script: |
+            set -e
+            cd "${{ secrets.API_PATH }}"
+
+            # Laravel 12 needs PHP >= 8.2 — pick the first suitable binary.
+            PHP_BIN=""
+            for c in php php8.4 php8.3 php8.2; do
+              if command -v "$c" >/dev/null 2>&1; then
+                v=$("$c" -r "echo PHP_MAJOR_VERSION * 10 + PHP_MINOR_VERSION;" 2>/dev/null || echo 0)
+                if [ "${v:-0}" -ge 82 ] 2>/dev/null; then PHP_BIN="$c"; break; fi
+              fi
+            done
+            [ -n "$PHP_BIN" ] || { echo "No PHP >= 8.2 found on the server"; exit 1; }
+            echo "Using $PHP_BIN"
+
+            # .env lives only on the server — refuse to deploy if it vanished.
+            [ -f .env ] || { echo "FATAL: .env missing at ${{ secrets.API_PATH }}"; exit 1; }
+
+            tar -xzf deploy-api.tar.gz
+            rm -f deploy-api.tar.gz
+
+            if [ "$RUN_MIGRATIONS" = "true" ]; then
+              $PHP_BIN artisan migrate --force
+            else
+              echo "Migrations skipped by request."
+            fi
+
+            $PHP_BIN artisan config:clear
+            $PHP_BIN artisan route:clear
+            $PHP_BIN artisan view:clear
+            $PHP_BIN artisan cache:clear
+            echo "API deploy complete."
+
+      - name: Install web panel (swap in new build, drop stale assets)
+        if: env.TARGET == 'both' || env.TARGET == 'web'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -e
+            cd "${{ secrets.WEB_PATH }}"
+
+            # Unpack into a staging dir first so a half-finished upload can never
+            # leave the live site broken.
+            rm -rf .deploy_web
+            mkdir .deploy_web
+            tar -xzf deploy-web.tar.gz -C .deploy_web
+            [ -f .deploy_web/index.html ] || { echo "FATAL: bad web package"; exit 1; }
+
+            # Hashed asset filenames change every build, so the old assets/ dir is
+            # dead weight — replace it wholesale. Everything else (expenso-api/,
+            # uploads, etc.) is left untouched.
+            rm -rf assets
+            cp -rf .deploy_web/. ./
+
+            rm -rf .deploy_web deploy-web.tar.gz
+            echo "Web deploy complete."
+
+      - name: Smoke test
+        run: |
+          echo "Checking API…"
+          curl -sS -o /dev/null -w "  api.clodexit.com -> %{http_code}\n" https://api.clodexit.com/ || echo "  (API check failed — verify manually)"
+          echo "Checking web panel…"
+          curl -sS -o /dev/null -w "  clodexit.com     -> %{http_code}\n" https://clodexit.com/ || echo "  (Web check failed — verify manually)"

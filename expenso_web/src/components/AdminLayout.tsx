@@ -1,0 +1,37 @@
+import { useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { AdminSidebar } from './AdminSidebar';
+import { Header } from './Header';
+
+const pageTitles: Record<string, string> = {
+  '/admin':            'Dashboard',
+  '/admin/categories': 'Expense Categories',
+  '/admin/expenses':   'All Expenses',
+  '/admin/income':     'All Income',
+  '/admin/users':      'Users',
+  '/admin/budgets':    'Budgets',
+  '/admin/settings':          'Theme & Colors',
+  '/admin/saving-categories': 'Savings Categories',
+};
+
+const getTitle = (pathname: string): string => {
+  return pageTitles[pathname] || 'Admin Panel';
+};
+
+export const AdminLayout = () => {
+  const location = useLocation();
+  const title = getTitle(location.pathname);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-gray-50">
+      <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
+        <Header title={title} onMenuToggle={() => setSidebarOpen((prev) => !prev)} />
+        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+};

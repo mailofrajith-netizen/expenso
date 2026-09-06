@@ -1,0 +1,44 @@
+# ── Secrets — never commit real env files (keep only *.example) ──────────────
+**/.env
+**/.env.*
+!**/.env.example
+
+# ── PHP / Laravel ────────────────────────────────────────────────────────────
+expenso-api/vendor/
+expenso-api/storage/*.key
+expenso-api/storage/logs/*.log
+expenso-api/storage/framework/cache/*
+!expenso-api/storage/framework/cache/.gitignore
+expenso-api/storage/framework/sessions/*
+!expenso-api/storage/framework/sessions/.gitignore
+expenso-api/storage/framework/views/*
+!expenso-api/storage/framework/views/.gitignore
+expenso-api/bootstrap/cache/*.php
+expenso-api/public/storage
+expenso-api/public/build
+expenso-api/public/hot
+expenso-api/.phpunit.result.cache
+
+# ── Node / frontend build ────────────────────────────────────────────────────
+node_modules/
+expenso_web/dist/
+*.tsbuildinfo
+
+# ── Flutter ──────────────────────────────────────────────────────────────────
+expenso_app/.dart_tool/
+expenso_app/build/
+expenso_app/.flutter-plugins*
+expenso_app/pubspec.lock
+
+# ── Deploy artifacts / backups / local junk ──────────────────────────────────
+*.zip
+*.tar.gz
+*.sql
+temp_verify/
+_RESTORE_*/
+scratchpad/
+.DS_Store
+Thumbs.db
+
+# Machine-local Claude Code permissions
+.claude/settings.local.json
