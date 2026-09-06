@@ -170,6 +170,15 @@ jobs:
             tar -xzf deploy-api.tar.gz
             rm -f deploy-api.tar.gz
 
+            # The compiled package manifest is NOT shipped (it is excluded from the
+            # tar), so whatever is on the server is left over from an older install.
+            # If that install had dev dependencies, the manifest still names
+            # Laravel\Pail\PailServiceProvider — which a --no-dev vendor no longer
+            # has, and Laravel dies on boot with "Class not found" before artisan
+            # can even run. Deleting it first lets Laravel rebuild it from the
+            # vendor tree we just shipped. Must happen BEFORE any artisan call.
+            rm -f bootstrap/cache/*.php
+
             if [ "$RUN_MIGRATIONS" = "true" ]; then
               $PHP_BIN artisan migrate --force
             else
@@ -211,8 +220,33 @@ jobs:
             echo "Web deploy complete."
 
       - name: Smoke test
+        if: always()
         run: |
-          echo "Checking API…"
-          curl -sS -o /dev/null -w "  api.clodexit.com -> %{http_code}\n" https://api.clodexit.com/ || echo "  (API check failed — verify manually)"
-          echo "Checking web panel…"
-          curl -sS -o /dev/null -w "  clodexit.com     -> %{http_code}\n" https://clodexit.com/ || echo "  (Web check failed — verify manually)"
+          # A deploy that leaves the site throwing 5xx must FAIL the run loudly —
+          # a green tick on a broken production site is worse than no check.
+          fail=0
+
+          check() {
+            name="$1"; url="$2"
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || echo 000)
+            if [ "$code" = "000" ]; then
+              echo "  $name -> UNREACHABLE"; fail=1
+            elif [ "$code" -ge 500 ]; then
+              echo "  $name -> HTTP $code  ** SERVER ERROR **"; fail=1
+            else
+              echo "  $name -> HTTP $code  ok"
+            fi
+          }
+
+          check "api.clodexit.com" "https://api.clodexit.com/"
+          check "clodexit.com    " "https://clodexit.com/"
+
+          if [ "$fail" -ne 0 ]; then
+            echo ""
+            echo "Smoke test FAILED — the live site is not healthy after this deploy."
+            echo "If the API is 5xx, SSH in and check:"
+            echo "  cd ${{ secrets.API_PATH }} && tail -50 storage/logs/laravel.log"
+            exit 1
+          fi
+          echo ""
+          echo "Both endpoints healthy."
