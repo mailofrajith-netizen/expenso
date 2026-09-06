@@ -8,8 +8,13 @@ name: Deploy to LIVE
 #
 # To turn OFF auto-deploy and go manual-only, comment out the `push:` block below.
 on:
-  push:
-    branches: [main]
+  # ─────────────────────────────────────────────────────────────────────────
+  # AUTO-DEPLOY IS TEMPORARILY OFF for the first run. Prove the secrets, the
+  # server paths and the build with one manual "Run workflow" from the Actions
+  # tab, then uncomment these two lines to turn push-to-deploy back on.
+  # ─────────────────────────────────────────────────────────────────────────
+  # push:
+  #   branches: [main]
   workflow_dispatch:
     inputs:
       target:
