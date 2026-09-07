@@ -1,6 +1,6 @@
-import { AlertTriangle, IndianRupee, Receipt, TrendingUp } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Bar,
   CartesianGrid,
@@ -21,6 +21,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { ExpenseCard } from '../../components/ExpenseCard';
 import { MonthlyBudgetCard } from '../../components/MonthlyBudgetCard';
+import { MonthlyOverviewCard } from '../../components/MonthlyOverviewCard';
 import { PageLoader } from '../../components/LoadingSpinner';
 import { StatCard } from '../../components/StatCard';
 import { useAuth } from '../../hooks/useAuth';
@@ -45,10 +46,8 @@ const formatCurrency = (value: number | string) =>
 
 export const DashboardPage = () => {
   const { isAdmin } = useAuth();
-  const navigate = useNavigate();
   const { data, isLoading, error } = useDashboard();
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
-  const [expensesView, setExpensesView] = useState<'individual' | 'family'>('individual');
 
   const { data: emiAlerts } = useEmiAlerts();
   const activeAlerts = getActiveEmiAlerts(emiAlerts ?? []);
@@ -56,12 +55,6 @@ export const DashboardPage = () => {
   if (isLoading) return <PageLoader />;
   if (error) return <ErrorMessage message="Failed to load dashboard data." />;
   if (!data) return null;
-
-  // Monthly Balance = income − (expenses + EMIs debited so far + savings).
-  // Computed server-side so the EMI half can be counted exactly once; see
-  // DashboardService::getDashboardData.
-  const monthlyBalance  = Number(data.monthly_balance ?? 0);
-  const monthlyPositive = monthlyBalance >= 0;
 
   const budgetStatuses    = data.budget_statuses ?? [];
   const budgetAlertsCount = data.budget_alerts_count ?? 0;
@@ -83,79 +76,9 @@ export const DashboardPage = () => {
   return (
     <div className="space-y-6">
 
-      {/* ===== Section 1: Financial Overview — 2×2 grid ===== */}
+      {/* ===== Section 1: Financial Overview — two sliding cards ===== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Row 1 */}
-        <StatCard
-          title="Monthly Income"
-          value={formatCurrency(data.this_month_income ?? '0.00')}
-          icon={TrendingUp}
-          gradient="var(--card-income-color, #138A7E)"
-          href="/income"
-        />
-        {/* Monthly Expenses — individual / family toggle */}
-        <div
-          className="rounded-xl p-6 relative"
-          style={{ background: 'var(--card-expenses-color, #1565C0)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
-        >
-          <div className="flex items-start justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium text-white/75">Monthly Expenses</p>
-                {isAdmin && (
-                  <button
-                    onClick={() => setExpensesView(expensesView === 'individual' ? 'family' : 'individual')}
-                    className="flex items-center gap-1"
-                    title={expensesView === 'individual' ? 'Switch to Family' : 'Switch to Individual'}
-                  >
-                    <div className="relative">
-                      <div className={`h-3.5 w-6 rounded-full transition-colors ${expensesView === 'individual' ? 'bg-white' : 'bg-white/30'}`} />
-                      <div
-                        className={`absolute top-0.5 h-2.5 w-2.5 rounded-full shadow transition-transform ${expensesView === 'individual' ? 'translate-x-3' : 'bg-white translate-x-0.5'}`}
-                        style={expensesView === 'individual' ? { backgroundColor: 'var(--card-expenses-color, #1565C0)' } : undefined}
-                      />
-                    </div>
-                    <span className="text-[10px] text-white/60 ml-1">
-                      {expensesView === 'individual' ? 'Mine' : 'Family'}
-                    </span>
-                  </button>
-                )}
-              </div>
-              <p className="text-2xl font-bold text-white">
-                {formatCurrency(
-                  isAdmin && expensesView === 'family'
-                    ? data.family_month_total ?? '0.00'
-                    : data.this_month_total ?? '0.00'
-                )}
-              </p>
-              <p className="mt-0.5 text-xs text-white/60">
-                {isAdmin && expensesView === 'family' ? 'All family members' : 'Your expenses only'}
-              </p>
-            </div>
-            <div
-              onClick={() => navigate('/expenses')}
-              className="flex h-12 w-12 items-center justify-center rounded-lg bg-white/20 shrink-0 hover:bg-white/30 transition-colors cursor-pointer"
-              title="Go to Expenses"
-            >
-              <Receipt className="h-6 w-6 text-white" />
-            </div>
-          </div>
-        </div>
-
-        {/* Row 2 */}
-        <StatCard
-          title="Monthly Balance"
-          value={`${monthlyPositive ? '' : '-'}${formatCurrency(Math.abs(monthlyBalance))}`}
-          icon={IndianRupee}
-          subtitle={
-            incomeAlert
-              ? `⚠ ${fh?.income_used_pct?.toFixed(1)}% of income used this month`
-              : monthlyPositive ? 'After expenses, EMIs & savings' : 'Overspent this month'
-          }
-          gradient={incomeAlert ? '#F97316' : 'var(--card-balance-color, #374151)'}
-          href="/reports"
-        />
-
+        <MonthlyOverviewCard isAdmin={isAdmin} />
         <MonthlyBudgetCard />
       </div>
 

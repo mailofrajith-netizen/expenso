@@ -1,4 +1,4 @@
-import { IndianRupee, Receipt, TrendingDown, TrendingUp } from 'lucide-react';
+import { TrendingDown, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import {
   CartesianGrid,
@@ -16,8 +16,8 @@ import {
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { MonthlyBudgetCard } from '../../components/MonthlyBudgetCard';
+import { MonthlyOverviewCard } from '../../components/MonthlyOverviewCard';
 import { PageLoader } from '../../components/LoadingSpinner';
-import { StatCard } from '../../components/StatCard';
 import { useAdminAnalytics } from '../../hooks/useAdmin';
 import { useDashboard } from '../../hooks/useDashboard';
 
@@ -40,12 +40,6 @@ export const AdminDashboardPage = () => {
   if (isLoading) return <PageLoader />;
   if (error)     return <ErrorMessage message="Failed to load analytics data." />;
   if (!analytics || !dash) return null;
-
-  // Family equivalent of the user dashboard's Monthly Balance:
-  // income − (expenses + EMIs debited so far + savings). Falls back to the older
-  // family_net_balance (which omits EMIs) if the API predates that field.
-  const familyMonthlyBalance = Number(dash.family_monthly_balance ?? dash.family_net_balance ?? 0);
-  const balancePositive      = familyMonthlyBalance >= 0;
 
   // ── Category trend data ──────────────────────────────────────────────────
   const categoryTrend = dash.category_trend ?? [];
@@ -88,16 +82,7 @@ export const AdminDashboardPage = () => {
     <div className="space-y-6">
       {/* Stat cards — mirrors the user dashboard, family-wide */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <StatCard title="Family Monthly Income" value={fmt(dash.family_month_income)} icon={TrendingUp} gradient="var(--card-income-color, #138A7E)" href="/admin/income" />
-        <StatCard title="Family Monthly Expenses" value={fmt(dash.family_month_total)} icon={Receipt} gradient="var(--card-expenses-color, #1565C0)" href="/admin/expenses" />
-        <StatCard
-          title="Family Monthly Balance"
-          value={`${balancePositive ? '' : '-'}${fmt(Math.abs(familyMonthlyBalance))}`}
-          icon={IndianRupee}
-          subtitle={balancePositive ? 'After expenses, EMIs & savings' : 'Overspent this month'}
-          gradient="var(--card-balance-color, #374151)"
-          href="/admin/expenses"
-        />
+        <MonthlyOverviewCard scope="family" />
         <MonthlyBudgetCard title="Family Monthly Budget" href="/admin/budgets" />
       </div>
 
