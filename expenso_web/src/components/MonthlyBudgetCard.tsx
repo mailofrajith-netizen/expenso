@@ -114,35 +114,12 @@ export const MonthlyBudgetCard = ({
 
   return (
     <div
-      className="rounded-xl p-6"
+      className="rounded-xl p-6 flex flex-col"
       style={{ background: 'var(--card-budget-color, #4F46E5)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium text-white/75">{title}</p>
-            {budgetList.length > 0 && (
-              <div className="flex items-center gap-0.5">
-                <button
-                  onClick={() => step(-1)}
-                  className="rounded p-0.5 text-white/60 hover:bg-white/20 hover:text-white transition-colors"
-                  aria-label="Previous budget figure"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-                <span className="text-[10px] text-white/60 tabular-nums">
-                  {viewIndex + 1}/{BUDGET_VIEWS.length}
-                </span>
-                <button
-                  onClick={() => step(1)}
-                  className="rounded p-0.5 text-white/60 hover:bg-white/20 hover:text-white transition-colors"
-                  aria-label="Next budget figure"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
+          <p className="text-sm font-medium text-white/75">{title}</p>
 
           {budgetList.length > 0 ? (
             <>
@@ -153,7 +130,7 @@ export const MonthlyBudgetCard = ({
                   ? `-${formatCurrency(Math.abs(value))}`
                   : formatCurrency(value)}
               </p>
-              <p className="mt-0.5 text-xs font-medium text-white/75">{view.label}</p>
+              <p className="mt-0.5 text-xs font-semibold text-white/85">{view.label}</p>
               <p className="text-xs text-white/60">{view.subtitle(totals)}</p>
             </>
           ) : (
@@ -171,6 +148,46 @@ export const MonthlyBudgetCard = ({
           <Wallet className="h-6 w-6 text-white" />
         </div>
       </div>
+
+      {/* Switcher — chevrons either side of a clickable dot for each view. */}
+      {budgetList.length > 0 && (
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-2 border-t border-white/20 pt-3">
+            <button
+              onClick={() => step(-1)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white/80 hover:bg-white/30 hover:text-white active:scale-90 transition-all"
+              aria-label="Previous budget figure"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              {BUDGET_VIEWS.map((v, i) => (
+                <button
+                  key={v.label}
+                  onClick={() => setViewIndex(i)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i === viewIndex
+                      ? 'w-6 bg-white'
+                      : 'w-1.5 bg-white/40 hover:bg-white/70 hover:scale-125'
+                  }`}
+                  title={v.label}
+                  aria-label={v.label}
+                  aria-current={i === viewIndex}
+                />
+              ))}
+            </div>
+
+            <button
+              onClick={() => step(1)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white/80 hover:bg-white/30 hover:text-white active:scale-90 transition-all"
+              aria-label="Next budget figure"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
