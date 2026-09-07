@@ -22,6 +22,7 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { ExpenseCard } from '../../components/ExpenseCard';
 import { MonthlyBudgetCard } from '../../components/MonthlyBudgetCard';
 import { MonthlyOverviewCard } from '../../components/MonthlyOverviewCard';
+import { MonthlySavingsCard } from '../../components/MonthlySavingsCard';
 import { PageLoader } from '../../components/LoadingSpinner';
 import { StatCard } from '../../components/StatCard';
 import { useAuth } from '../../hooks/useAuth';
@@ -77,9 +78,10 @@ export const DashboardPage = () => {
     <div className="space-y-6">
 
       {/* ===== Section 1: Financial Overview — two sliding cards ===== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <MonthlyOverviewCard isAdmin={isAdmin} />
         <MonthlyBudgetCard />
+        <MonthlySavingsCard />
       </div>
 
       {/* ===== Financial Health Alert Banners (admin only) ===== */}

@@ -14,6 +14,116 @@ class DashboardService
     public function __construct(private BudgetService $budgetService) {}
 
     /**
+     * Groups behind the dashboard Savings card, in slide order.
+     *
+     * Matched on EITHER the saving category name OR the type, because the two
+     * entry paths populate different columns:
+     *   - regular savings  → saving_category_id set, type left at 'other'
+     *     (SavingController::store does `type => $request->type ?? 'other'` and
+     *      the web form only ever sends a category)
+     *   - lumpsum savings  → type set, saving_category_id forced to null
+     * Matching one column alone would miss half the data.
+     *
+     * SIPs fold in mutual funds: a SIP *is* a way of buying them, and every
+     * existing row predates the `sip` type, so excluding them would show ₹0 for
+     * someone who has been recording SIPs all along.
+     */
+    private const SAVINGS_GROUPS = [
+        'sip'       => [
+            'types'      => ['sip', 'mutual_fund'],
+            'categories' => ['sip', 'mutual fund'],
+        ],
+        'rd'        => [
+            'types'      => ['rd'],
+            'categories' => ['recurring deposit'],
+        ],
+        'fd'        => [
+            'types'      => ['fd'],
+            'categories' => ['fixed deposit'],
+        ],
+        'insurance' => [
+            'types'      => ['insurance'],
+            'categories' => ['insurance'],
+        ],
+    ];
+
+    /**
+     * Per-group savings totals for the sliding Savings card.
+     *
+     * For each group: what has gone in this month, the all-time total invested,
+     * and how many entries make it up.
+     *
+     * Unlike the headline savings figures this DOES include lumpsum entries — an
+     * FD is normally a single lumpsum, so a card that excluded them would report
+     * ₹0 for the one group most likely to hold real money.
+     *
+     * Recurring entries are worth amount × months active, matching how all-time
+     * savings is calculated elsewhere in this service.
+     */
+    private function savingsBreakdown(\Illuminate\Support\Collection $savings, Carbon $now): array
+    {
+        $monthStart  = $now->copy()->startOfMonth();
+        $monthEnd    = $now->copy()->endOfMonth();
+        $currentMonth = $now->copy()->startOfMonth();
+
+        $out = [];
+
+        foreach (self::SAVINGS_GROUPS as $key => $match) {
+            $rows = $savings->filter(function ($s) use ($match) {
+                if (in_array($this->savingTypeValue($s), $match['types'], true)) {
+                    return true;
+                }
+                $category = $s->savingCategory?->name;
+
+                return $category !== null
+                    && in_array(strtolower(trim($category)), $match['categories'], true);
+            });
+            $monthly = 0.0;
+            $total   = 0.0;
+
+            foreach ($rows as $s) {
+                $amount     = (float) $s->amount;
+                $isLumpsum  = (bool) ($s->is_lumpsum ?? false);
+                $isRecurring = (bool) ($s->is_recurring ?? false);
+                $datedThisMonth = $s->date->betweenIncluded($monthStart, $monthEnd);
+                $dayReached = (int) $s->date->format('d') <= $now->day;
+
+                if ($isRecurring && ! $isLumpsum) {
+                    // Contributes every month from its start date onwards.
+                    if ($s->date->lte($now) && $dayReached) {
+                        $monthly += $amount;
+                    }
+                    $monthsElapsed = (int) $s->date->copy()->startOfMonth()->diffInMonths($currentMonth);
+                    $monthsCount   = $dayReached ? $monthsElapsed + 1 : $monthsElapsed;
+                    $total        += $amount * max(0, $monthsCount);
+                } else {
+                    // One-off (including lumpsum): counts once, in its own month.
+                    if ($datedThisMonth) {
+                        $monthly += $amount;
+                    }
+                    $total += $amount;
+                }
+            }
+
+            $out[$key] = [
+                'monthly' => number_format($monthly, 2, '.', ''),
+                'total'   => number_format($total, 2, '.', ''),
+                'count'   => $rows->count(),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** The enum cast means type may be a SavingType or a raw string. */
+    private function savingTypeValue($saving): string
+    {
+        $t = $saving->type;
+
+        return $t instanceof \App\Enums\SavingType ? $t->value : (string) $t;
+    }
+
+    /**
      * EMI that has actually been debited so far this month ("till the moment"),
      * for the given collection of active debts.
      *
@@ -196,6 +306,13 @@ class DashboardService
             return $carry + ((float) $s->amount * max(0, $monthsCount));
         }, 0.0);
         $allTimeSavings = $nonRecurringSavingsAllTime + $recurringAllTimeTotal;
+
+        // Per-type breakdown for the sliding Savings card. Fetched once and
+        // grouped in PHP rather than a query per type per scope.
+        $savingsBreakdown       = $this->savingsBreakdown(Saving::with('savingCategory')->forUser($userId)->get(), $now);
+        $familySavingsBreakdown = $familyId
+            ? $this->savingsBreakdown(Saving::with('savingCategory')->whereIn('user_id', $familyUserIds)->get(), $now)
+            : $savingsBreakdown;
 
         // Debts
         $activeDebtRecords = Debt::forUser($userId)->where('is_active', true)->get();
@@ -380,6 +497,8 @@ class DashboardService
             ],
             'this_month_savings'    => number_format((float) $monthSavings, 2, '.', ''),
             'all_time_savings'      => number_format((float) $allTimeSavings, 2, '.', ''),
+            'savings_breakdown'        => $savingsBreakdown,
+            'family_savings_breakdown' => $familySavingsBreakdown,
             'active_debts'          => $activeDebts->values()->all(),
             'total_debt'            => number_format($totalDebt, 2, '.', ''),
             'monthly_emi_total'     => number_format($monthlyEmiTotal, 2, '.', ''),

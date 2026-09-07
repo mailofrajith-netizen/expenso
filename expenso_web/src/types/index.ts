@@ -238,6 +238,22 @@ export interface BudgetAlert {
   period: string;
 }
 
+export interface SavingsGroupTotals {
+  /** Contributed this month. */
+  monthly: string;
+  /** All-time invested — recurring entries counted amount × months active. */
+  total:   string;
+  count:   number;
+}
+
+/** Savings grouped for the dashboard card. SIP folds in mutual funds. */
+export interface SavingsBreakdown {
+  sip:       SavingsGroupTotals;
+  rd:        SavingsGroupTotals;
+  fd:        SavingsGroupTotals;
+  insurance: SavingsGroupTotals;
+}
+
 export interface DashboardData {
   today_total: string;
   this_week_total: string;
@@ -262,6 +278,8 @@ export interface DashboardData {
   period: { month: number; year: number; label: string };
   this_month_savings: string;
   all_time_savings: string;
+  savings_breakdown?:        SavingsBreakdown;
+  family_savings_breakdown?: SavingsBreakdown;
   active_debts: DebtSummary[];
   total_debt: string;
   monthly_emi_total: string;

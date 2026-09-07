@@ -17,6 +17,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { MonthlyBudgetCard } from '../../components/MonthlyBudgetCard';
 import { MonthlyOverviewCard } from '../../components/MonthlyOverviewCard';
+import { MonthlySavingsCard } from '../../components/MonthlySavingsCard';
 import { PageLoader } from '../../components/LoadingSpinner';
 import { useAdminAnalytics } from '../../hooks/useAdmin';
 import { useDashboard } from '../../hooks/useDashboard';
@@ -81,9 +82,10 @@ export const AdminDashboardPage = () => {
   return (
     <div className="space-y-6">
       {/* Stat cards — mirrors the user dashboard, family-wide */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <MonthlyOverviewCard scope="family" />
         <MonthlyBudgetCard title="Family Monthly Budget" href="/admin/budgets" />
+        <MonthlySavingsCard scope="family" />
       </div>
 
       {/* Charts row — Spending by Category LEFT, Trend RIGHT */}

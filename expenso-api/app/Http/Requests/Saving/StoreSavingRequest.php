@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Saving;
 
+use App\Enums\SavingType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreSavingRequest extends FormRequest
 {
@@ -15,7 +17,9 @@ class StoreSavingRequest extends FormRequest
     {
         return [
             'saving_category_id' => ['nullable', 'integer', 'exists:saving_categories,id'],
-            'type'               => ['nullable', 'string', 'in:fd,rd,savings_account,ppf,mutual_fund,gold_etf,stocks,other'],
+            // Derived from the enum so adding a case cannot leave this behind —
+            // the hardcoded list previously silently rejected new types.
+            'type'               => ['nullable', 'string', Rule::enum(SavingType::class)],
             'amount'             => ['required', 'numeric', 'min:0.01'],
             'date'               => ['nullable', 'date', 'before_or_equal:today'],
             'description'        => ['nullable', 'string', 'max:500'],

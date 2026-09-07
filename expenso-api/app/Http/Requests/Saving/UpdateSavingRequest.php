@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Saving;
 
+use App\Enums\SavingType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateSavingRequest extends FormRequest
 {
@@ -14,7 +16,8 @@ class UpdateSavingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type'               => ['sometimes', 'string', 'in:fd,rd,savings_account,ppf,mutual_fund,gold_etf,stocks,other'],
+            // Derived from the enum — see StoreSavingRequest.
+            'type'               => ['sometimes', 'string', Rule::enum(SavingType::class)],
             'amount'             => ['sometimes', 'numeric', 'min:0.01'],
             'description'        => ['sometimes', 'nullable', 'string', 'max:500'],
             'date'               => ['sometimes', 'date', 'before_or_equal:today'],

@@ -11,5 +11,9 @@ enum SavingType: string
     case MutualFund     = 'mutual_fund';
     case GoldEtf        = 'gold_etf';
     case Stocks         = 'stocks';
+    // Added for the dashboard Savings card. `savings.type` is a varchar, not a
+    // MySQL enum, so new cases need no column migration.
+    case Sip            = 'sip';
+    case Insurance      = 'insurance';
     case Other          = 'other';
 }

@@ -15,6 +15,8 @@ class SavingCategorySeeder extends Seeder
             ['name' => 'Savings Account',  'icon' => '💳', 'color' => '#00838F'],
             ['name' => 'PPF',              'icon' => '📋', 'color' => '#6A1B9A'],
             ['name' => 'Mutual Fund',      'icon' => '📈', 'color' => '#E65100'],
+            ['name' => 'SIP',              'icon' => '📊', 'color' => '#00695C'],
+            ['name' => 'Insurance',        'icon' => '🛡️', 'color' => '#4527A0'],
             ['name' => 'Gold',             'icon' => '🥇', 'color' => '#F9A825'],
             ['name' => 'Emergency Fund',   'icon' => '🛡️', 'color' => '#C62828'],
             ['name' => 'Other',            'icon' => '💰', 'color' => '#546E7A'],
