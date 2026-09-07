@@ -1,12 +1,4 @@
-import {
-  AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
-  IndianRupee,
-  Receipt,
-  TrendingUp,
-  Wallet,
-} from 'lucide-react';
+import { AlertTriangle, IndianRupee, Receipt, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -28,10 +20,10 @@ import { BudgetProgressBar } from '../../components/BudgetProgressBar';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { ExpenseCard } from '../../components/ExpenseCard';
+import { MonthlyBudgetCard } from '../../components/MonthlyBudgetCard';
 import { PageLoader } from '../../components/LoadingSpinner';
 import { StatCard } from '../../components/StatCard';
 import { useAuth } from '../../hooks/useAuth';
-import { useUserBudgets } from '../../hooks/useBudgets';
 import { useDashboard } from '../../hooks/useDashboard';
 import { useEmiAlerts } from '../../hooks/useDebts';
 import { getActiveEmiAlerts } from '../../utils/emiAlerts';
@@ -51,71 +43,10 @@ const INCOME_TYPE_COLORS: Record<string, string> = {
 const formatCurrency = (value: number | string) =>
   `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0 })}`;
 
-/**
- * The Monthly Budget card steps through the same figures the Budgets page shows
- * as its four summary tiles (its third tile toggles between two, so there are
- * five views in all). Computed from the same useUserBudgets() data with the same
- * expressions, so the numbers always agree with that page.
- */
-type BudgetView = {
-  label:    string;
-  value:    (b: BudgetTotals) => number;
-  subtitle: (b: BudgetTotals) => string;
-  /** Shown with a leading "+" and in a warning tone when non-zero. */
-  isExcess?: boolean;
-};
-
-type BudgetTotals = {
-  count:          number;
-  limit:          number;
-  spent:          number;
-  pct:            number;
-  actualRequired: number;
-  netBalance:     number;
-  excess:         number;
-  exceededCount:  number;
-};
-
-const BUDGET_VIEWS: BudgetView[] = [
-  {
-    label:    'Total Budget',
-    value:    (b) => b.limit,
-    subtitle: (b) => `${b.count} categor${b.count === 1 ? 'y' : 'ies'}`,
-  },
-  {
-    label:    'Total Spent',
-    value:    (b) => b.spent,
-    subtitle: (b) => `${b.pct}% of budget`,
-  },
-  {
-    label:    'Actual Required',
-    value:    (b) => b.actualRequired,
-    subtitle: () => 'Still needed this period',
-  },
-  {
-    label:    'Net Balance',
-    value:    (b) => b.netBalance,
-    subtitle: (b) => (b.netBalance < 0 ? 'Over total budget' : 'Total budget remaining'),
-  },
-  {
-    label:    'Excess Spent',
-    value:    (b) => b.excess,
-    subtitle: (b) =>
-      b.excess > 0
-        ? `${b.exceededCount} categor${b.exceededCount > 1 ? 'ies' : 'y'} exceeded`
-        : 'All within budget',
-    isExcess: true,
-  },
-];
-
 export const DashboardPage = () => {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const { data, isLoading, error } = useDashboard();
-  // Same query key as the Budgets page, so React Query serves both from one cache
-  // entry and the dashboard figures can never drift from that page.
-  const { data: budgets } = useUserBudgets();
-  const [budgetView, setBudgetView] = useState(0);
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const [expensesView, setExpensesView] = useState<'individual' | 'family'>('individual');
 
@@ -131,25 +62,6 @@ export const DashboardPage = () => {
   // DashboardService::getDashboardData.
   const monthlyBalance  = Number(data.monthly_balance ?? 0);
   const monthlyPositive = monthlyBalance >= 0;
-  // Budget totals — identical expressions to BudgetsPage so the two always match.
-  const budgetList      = budgets ?? [];
-  const budgetLimit     = budgetList.reduce((s, b) => s + b.limit, 0);
-  const budgetSpent     = budgetList.reduce((s, b) => s + b.spent, 0);
-  const exceeded        = budgetList.filter((b) => b.status === 'exceeded');
-  const budgetTotals: BudgetTotals = {
-    count:          budgetList.length,
-    limit:          budgetLimit,
-    spent:          budgetSpent,
-    pct:            budgetLimit > 0 ? Math.min(Math.round((budgetSpent / budgetLimit) * 100), 100) : 0,
-    actualRequired: budgetList.reduce((s, b) => s + b.remaining, 0),
-    netBalance:     budgetLimit - budgetSpent,
-    excess:         exceeded.reduce((s, b) => s + (b.spent - b.limit), 0),
-    exceededCount:  exceeded.length,
-  };
-  const view        = BUDGET_VIEWS[budgetView];
-  const viewValue   = view.value(budgetTotals);
-  const stepBudget  = (dir: 1 | -1) =>
-    setBudgetView((i) => (i + dir + BUDGET_VIEWS.length) % BUDGET_VIEWS.length);
 
   const budgetStatuses    = data.budget_statuses ?? [];
   const budgetAlertsCount = data.budget_alerts_count ?? 0;
@@ -244,66 +156,7 @@ export const DashboardPage = () => {
           href="/reports"
         />
 
-        {/* Monthly Budget — steps through the Budgets page summary figures */}
-        <div
-          className="rounded-xl p-6"
-          style={{ background: 'var(--card-budget-color, #4F46E5)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium text-white/75">Monthly Budget</p>
-                {budgetList.length > 0 && (
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      onClick={() => stepBudget(-1)}
-                      className="rounded p-0.5 text-white/60 hover:bg-white/20 hover:text-white transition-colors"
-                      aria-label="Previous budget figure"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="text-[10px] text-white/60 tabular-nums">
-                      {budgetView + 1}/{BUDGET_VIEWS.length}
-                    </span>
-                    <button
-                      onClick={() => stepBudget(1)}
-                      className="rounded p-0.5 text-white/60 hover:bg-white/20 hover:text-white transition-colors"
-                      aria-label="Next budget figure"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {budgetList.length > 0 ? (
-                <>
-                  <p className="mt-1 text-2xl font-bold text-white">
-                    {view.isExcess && viewValue > 0
-                      ? `+${formatCurrency(viewValue)}`
-                      : viewValue < 0
-                      ? `-${formatCurrency(Math.abs(viewValue))}`
-                      : formatCurrency(viewValue)}
-                  </p>
-                  <p className="mt-0.5 text-xs font-medium text-white/75">{view.label}</p>
-                  <p className="text-xs text-white/60">{view.subtitle(budgetTotals)}</p>
-                </>
-              ) : (
-                <>
-                  <p className="mt-1 text-2xl font-bold text-white">{formatCurrency(0)}</p>
-                  <p className="mt-0.5 text-xs text-white/60">No budgets set yet</p>
-                </>
-              )}
-            </div>
-            <div
-              onClick={() => navigate('/budgets')}
-              className="flex h-12 w-12 items-center justify-center rounded-lg bg-white/20 shrink-0 hover:bg-white/30 transition-colors cursor-pointer"
-              title="Go to Budgets"
-            >
-              <Wallet className="h-6 w-6 text-white" />
-            </div>
-          </div>
-        </div>
+        <MonthlyBudgetCard />
       </div>
 
       {/* ===== Financial Health Alert Banners (admin only) ===== */}

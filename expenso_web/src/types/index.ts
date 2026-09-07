@@ -268,6 +268,9 @@ export interface DashboardData {
   category_trend: { category_id: number; category_name: string; color: string; data: { month: string; total: number }[] }[];
   family_month_income?:     string;
   family_net_balance?:      string;
+  /** Family equivalent of monthly_balance — income − (expenses + EMIs debited + savings). */
+  family_monthly_balance?:   string;
+  family_month_emi_debited?: string;
   family_net_worth?:        string;
   family_month_savings?:    string;
   family_all_time_savings?: string;

@@ -13,6 +13,43 @@ class DashboardService
 {
     public function __construct(private BudgetService $budgetService) {}
 
+    /**
+     * EMI that has actually been debited so far this month ("till the moment"),
+     * for the given collection of active debts.
+     *
+     * Mirrors how monthly savings treats recurring entries: an EMI counts once
+     * its debit day has passed, not for the whole month.
+     *
+     * Counted exactly once. DebtController::recordEmiPayment() writes an Expense
+     * row when the debt has expense_category_id set, so such an EMI is ALREADY
+     * inside the month's expense total — counting it here too would double it. A
+     * debt with no category produces no Expense, so it must be counted here.
+     *
+     * Debts with no emi_debit_day are skipped: without a debit day there is no
+     * way to know whether the money has left the account yet.
+     */
+    private function emiDebitedThisMonth(\Illuminate\Support\Collection $debts, Carbon $now): float
+    {
+        return $debts->reduce(function (float $carry, $d) use ($now) {
+            if ($d->emi_debit_day === null) {
+                return $carry;
+            }
+            if ((int) $d->emi_debit_day > $now->day) {
+                return $carry;
+            }
+
+            $recordedThisMonth = $d->last_emi_recorded_date !== null
+                && $d->last_emi_recorded_date->month === $now->month
+                && $d->last_emi_recorded_date->year  === $now->year;
+
+            if ($recordedThisMonth && $d->expense_category_id !== null) {
+                return $carry;
+            }
+
+            return $carry + (float) $d->monthly_emi;
+        }, 0.0);
+    }
+
     public function getDashboardData(int $userId, ?int $familyId = null): array
     {
         $tz         = 'Asia/Kolkata';
@@ -172,35 +209,7 @@ class DashboardService
             return $alreadyPaidThisMonth ? $carry : $carry + (float) $d->monthly_emi;
         }, 0.0);
 
-        // EMI actually debited so far this month ("till the moment"), used by the
-        // Monthly Balance card. Mirrors how $monthSavings treats recurring savings:
-        // an EMI counts once its debit day has passed, not for the whole month.
-        //
-        // Counted exactly once. recordEmiPayment() writes an Expense row when the
-        // debt has expense_category_id set, so such an EMI is ALREADY inside
-        // $monthTotal — adding it again here would double-count it. A debt with no
-        // category produces no Expense, so it must be counted here instead.
-        //
-        // Debts with no emi_debit_day are skipped: without a debit day there is no
-        // way to know whether the money has left the account yet.
-        $monthEmiDebited = $activeDebtRecords->reduce(function (float $carry, $d) use ($now) {
-            if ($d->emi_debit_day === null) {
-                return $carry;
-            }
-            if ((int) $d->emi_debit_day > $now->day) {
-                return $carry;
-            }
-
-            $recordedThisMonth = $d->last_emi_recorded_date !== null
-                && $d->last_emi_recorded_date->month === $now->month
-                && $d->last_emi_recorded_date->year  === $now->year;
-
-            if ($recordedThisMonth && $d->expense_category_id !== null) {
-                return $carry;
-            }
-
-            return $carry + (float) $d->monthly_emi;
-        }, 0.0);
+        $monthEmiDebited = $this->emiDebitedThisMonth($activeDebtRecords, $now);
 
         $activeDebts = $activeDebtRecords->map(fn ($d) => [
             'id'                    => $d->id,
@@ -286,6 +295,20 @@ class DashboardService
 
         $familyNetWorth   = $familyAllTimeIncome - $familyAllTimeExpenses;
         $familyNetBalance = $familyMonthIncome - (float) $familyMonthTotal - $familyMonthSavings;
+
+        // Family equivalent of monthly_balance, so the admin dashboard's Monthly
+        // Balance card reports the same shape of figure as the user dashboard's.
+        $familyMonthEmiDebited = $familyId
+            ? $this->emiDebitedThisMonth(
+                Debt::where('family_id', $familyId)->where('is_active', true)->get(),
+                $now
+            )
+            : $monthEmiDebited;
+
+        $familyMonthlyBalance = $familyMonthIncome
+            - (float) $familyMonthTotal
+            - $familyMonthEmiDebited
+            - $familyMonthSavings;
         // ──────────────────────────────────────────────────────────────────────
 
         // ── Financial Health Alerts ────────────────────────────────────────────
@@ -364,6 +387,8 @@ class DashboardService
             // Family-wide totals for admin stat cards
             'family_month_income'      => number_format($familyMonthIncome, 2, '.', ''),
             'family_net_balance'       => number_format($familyNetBalance, 2, '.', ''),
+            'family_monthly_balance'   => number_format($familyMonthlyBalance, 2, '.', ''),
+            'family_month_emi_debited' => number_format($familyMonthEmiDebited, 2, '.', ''),
             'family_net_worth'         => number_format($familyNetWorth, 2, '.', ''),
             'family_month_savings'     => number_format($familyMonthSavings, 2, '.', ''),
             'family_all_time_savings'  => number_format($familyAllTimeSavings, 2, '.', ''),
