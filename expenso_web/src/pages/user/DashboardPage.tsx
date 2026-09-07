@@ -1,11 +1,11 @@
 import {
   AlertTriangle,
-  ArrowDownUp,
-  CreditCard,
-  HandCoins,
+  ChevronLeft,
+  ChevronRight,
   IndianRupee,
   Receipt,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -31,6 +31,7 @@ import { ExpenseCard } from '../../components/ExpenseCard';
 import { PageLoader } from '../../components/LoadingSpinner';
 import { StatCard } from '../../components/StatCard';
 import { useAuth } from '../../hooks/useAuth';
+import { useUserBudgets } from '../../hooks/useBudgets';
 import { useDashboard } from '../../hooks/useDashboard';
 import { useEmiAlerts } from '../../hooks/useDebts';
 import { getActiveEmiAlerts } from '../../utils/emiAlerts';
@@ -50,13 +51,71 @@ const INCOME_TYPE_COLORS: Record<string, string> = {
 const formatCurrency = (value: number | string) =>
   `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0 })}`;
 
-type SavingsToggle = 'monthly' | 'alltime';
+/**
+ * The Monthly Budget card steps through the same figures the Budgets page shows
+ * as its four summary tiles (its third tile toggles between two, so there are
+ * five views in all). Computed from the same useUserBudgets() data with the same
+ * expressions, so the numbers always agree with that page.
+ */
+type BudgetView = {
+  label:    string;
+  value:    (b: BudgetTotals) => number;
+  subtitle: (b: BudgetTotals) => string;
+  /** Shown with a leading "+" and in a warning tone when non-zero. */
+  isExcess?: boolean;
+};
+
+type BudgetTotals = {
+  count:          number;
+  limit:          number;
+  spent:          number;
+  pct:            number;
+  actualRequired: number;
+  netBalance:     number;
+  excess:         number;
+  exceededCount:  number;
+};
+
+const BUDGET_VIEWS: BudgetView[] = [
+  {
+    label:    'Total Budget',
+    value:    (b) => b.limit,
+    subtitle: (b) => `${b.count} categor${b.count === 1 ? 'y' : 'ies'}`,
+  },
+  {
+    label:    'Total Spent',
+    value:    (b) => b.spent,
+    subtitle: (b) => `${b.pct}% of budget`,
+  },
+  {
+    label:    'Actual Required',
+    value:    (b) => b.actualRequired,
+    subtitle: () => 'Still needed this period',
+  },
+  {
+    label:    'Net Balance',
+    value:    (b) => b.netBalance,
+    subtitle: (b) => (b.netBalance < 0 ? 'Over total budget' : 'Total budget remaining'),
+  },
+  {
+    label:    'Excess Spent',
+    value:    (b) => b.excess,
+    subtitle: (b) =>
+      b.excess > 0
+        ? `${b.exceededCount} categor${b.exceededCount > 1 ? 'ies' : 'y'} exceeded`
+        : 'All within budget',
+    isExcess: true,
+  },
+];
 
 export const DashboardPage = () => {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const { data, isLoading, error } = useDashboard();
-  const [savingsToggle, setSavingsToggle] = useState<SavingsToggle>('monthly');
+  // Same query key as the Budgets page, so React Query serves both from one cache
+  // entry and the dashboard figures can never drift from that page.
+  const { data: budgets } = useUserBudgets();
+  const [budgetView, setBudgetView] = useState(0);
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const [expensesView, setExpensesView] = useState<'individual' | 'family'>('individual');
 
@@ -72,8 +131,25 @@ export const DashboardPage = () => {
   // DashboardService::getDashboardData.
   const monthlyBalance  = Number(data.monthly_balance ?? 0);
   const monthlyPositive = monthlyBalance >= 0;
-  const allTimeBalance  = Number(data.all_time_balance ?? 0);
-  const allTimePositive = allTimeBalance >= 0;
+  // Budget totals — identical expressions to BudgetsPage so the two always match.
+  const budgetList      = budgets ?? [];
+  const budgetLimit     = budgetList.reduce((s, b) => s + b.limit, 0);
+  const budgetSpent     = budgetList.reduce((s, b) => s + b.spent, 0);
+  const exceeded        = budgetList.filter((b) => b.status === 'exceeded');
+  const budgetTotals: BudgetTotals = {
+    count:          budgetList.length,
+    limit:          budgetLimit,
+    spent:          budgetSpent,
+    pct:            budgetLimit > 0 ? Math.min(Math.round((budgetSpent / budgetLimit) * 100), 100) : 0,
+    actualRequired: budgetList.reduce((s, b) => s + b.remaining, 0),
+    netBalance:     budgetLimit - budgetSpent,
+    excess:         exceeded.reduce((s, b) => s + (b.spent - b.limit), 0),
+    exceededCount:  exceeded.length,
+  };
+  const view        = BUDGET_VIEWS[budgetView];
+  const viewValue   = view.value(budgetTotals);
+  const stepBudget  = (dir: 1 | -1) =>
+    setBudgetView((i) => (i + dir + BUDGET_VIEWS.length) % BUDGET_VIEWS.length);
 
   const budgetStatuses    = data.budget_statuses ?? [];
   const budgetAlertsCount = data.budget_alerts_count ?? 0;
@@ -92,27 +168,12 @@ export const DashboardPage = () => {
     color: c.category_color || '#1a73e8',
   })) ?? [];
 
-  // ---- Section 1 — Financial Overview (2×3 grid) ----
-  const savingsValue =
-    savingsToggle === 'monthly'
-      ? data.this_month_savings ?? '0.00'
-      : data.all_time_savings ?? '0.00';
-
   return (
     <div className="space-y-6">
 
-      {/* ===== Section 1: Financial Overview — 2×3 grid ===== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* ===== Section 1: Financial Overview — 2×2 grid ===== */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Row 1 */}
-        <StatCard
-          title="Total Net Worth"
-          value={`${allTimePositive ? '' : '-'}${formatCurrency(Math.abs(allTimeBalance))}`}
-          icon={ArrowDownUp}
-          subtitle={networthAlert ? `Below safety threshold (₹${Number(fh?.safety_threshold).toLocaleString('en-IN')})` : allTimePositive ? 'Positive balance' : 'Negative balance'}
-          gradient={networthAlert ? '#DC2626' : allTimePositive ? 'var(--card-networth-color, #40B5AD)' : '#991b1b'}
-          href="/reports"
-          tooltip="Sum of all monthly balances + cumulative savings. Excludes interest or investment returns."
-        />
         <StatCard
           title="Monthly Income"
           value={formatCurrency(data.this_month_income ?? '0.00')}
@@ -183,51 +244,66 @@ export const DashboardPage = () => {
           href="/reports"
         />
 
-        {/* Savings — custom card with toggle */}
+        {/* Monthly Budget — steps through the Budgets page summary figures */}
         <div
           className="rounded-xl p-6"
-          style={{ background: 'var(--card-savings-color, #008000)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
+          style={{ background: 'var(--card-budget-color, #4F46E5)', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}
         >
           <div className="flex items-center justify-between">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="text-sm font-medium text-white/75">Savings</p>
-                <button
-                  onClick={() => setSavingsToggle(savingsToggle === 'monthly' ? 'alltime' : 'monthly')}
-                  className="flex items-center gap-1"
-                  title={savingsToggle === 'monthly' ? 'Switch to All-time' : 'Switch to Monthly'}
-                >
-                  <div className="relative">
-                    <div className={`h-3.5 w-6 rounded-full transition-colors ${savingsToggle === 'monthly' ? 'bg-white' : 'bg-white/30'}`} />
-                    <div
-                      className={`absolute top-0.5 h-2.5 w-2.5 rounded-full shadow transition-transform ${savingsToggle === 'monthly' ? 'translate-x-3' : 'bg-white translate-x-0.5'}`}
-                      style={savingsToggle === 'monthly' ? { backgroundColor: 'var(--card-savings-color, #008000)' } : undefined}
-                    />
+                <p className="text-sm font-medium text-white/75">Monthly Budget</p>
+                {budgetList.length > 0 && (
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      onClick={() => stepBudget(-1)}
+                      className="rounded p-0.5 text-white/60 hover:bg-white/20 hover:text-white transition-colors"
+                      aria-label="Previous budget figure"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="text-[10px] text-white/60 tabular-nums">
+                      {budgetView + 1}/{BUDGET_VIEWS.length}
+                    </span>
+                    <button
+                      onClick={() => stepBudget(1)}
+                      className="rounded p-0.5 text-white/60 hover:bg-white/20 hover:text-white transition-colors"
+                      aria-label="Next budget figure"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                  <span className="text-[10px] text-white/60 ml-1">
-                    {savingsToggle === 'monthly' ? 'Monthly' : 'All-time'}
-                  </span>
-                </button>
+                )}
               </div>
-              <p className="mt-1 text-2xl font-bold text-white">{formatCurrency(savingsValue)}</p>
+
+              {budgetList.length > 0 ? (
+                <>
+                  <p className="mt-1 text-2xl font-bold text-white">
+                    {view.isExcess && viewValue > 0
+                      ? `+${formatCurrency(viewValue)}`
+                      : viewValue < 0
+                      ? `-${formatCurrency(Math.abs(viewValue))}`
+                      : formatCurrency(viewValue)}
+                  </p>
+                  <p className="mt-0.5 text-xs font-medium text-white/75">{view.label}</p>
+                  <p className="text-xs text-white/60">{view.subtitle(budgetTotals)}</p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-2xl font-bold text-white">{formatCurrency(0)}</p>
+                  <p className="mt-0.5 text-xs text-white/60">No budgets set yet</p>
+                </>
+              )}
             </div>
             <div
-              onClick={() => navigate('/savings')}
+              onClick={() => navigate('/budgets')}
               className="flex h-12 w-12 items-center justify-center rounded-lg bg-white/20 shrink-0 hover:bg-white/30 transition-colors cursor-pointer"
-              title="Go to Savings"
+              title="Go to Budgets"
             >
-              <HandCoins className="h-6 w-6 text-white" />
+              <Wallet className="h-6 w-6 text-white" />
             </div>
           </div>
         </div>
-
-        <StatCard
-          title="Monthly EMI"
-          value={formatCurrency(data.monthly_emi_total ?? '0.00')}
-          icon={CreditCard}
-          gradient="var(--card-emi-color, #4B5563)"
-          href="/debts"
-        />
       </div>
 
       {/* ===== Financial Health Alert Banners (admin only) ===== */}

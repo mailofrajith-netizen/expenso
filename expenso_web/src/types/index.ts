@@ -427,4 +427,5 @@ export interface AppSettings {
   card_balance_color:  string;
   card_savings_color:  string;
   card_emi_color:      string;
+  card_budget_color:   string;
 }

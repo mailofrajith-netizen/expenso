@@ -15,7 +15,7 @@ class SettingsController extends Controller
     private const KEYS = [
         'sidebar_color', 'header_color',
         'card_networth_color', 'card_income_color', 'card_expenses_color',
-        'card_balance_color', 'card_savings_color', 'card_emi_color',
+        'card_balance_color', 'card_savings_color', 'card_emi_color', 'card_budget_color',
     ];
 
     /** GET /settings — user's personal settings merged over global defaults */

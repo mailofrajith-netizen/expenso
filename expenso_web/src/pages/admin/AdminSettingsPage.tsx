@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   card_balance_color:  '#374151',
   card_savings_color:  '#008000',
   card_emi_color:      '#4B5563',
+  card_budget_color:   '#4F46E5',
 };
 
 const CARD_FIELDS: { key: keyof AppSettings; label: string }[] = [
@@ -20,6 +21,7 @@ const CARD_FIELDS: { key: keyof AppSettings; label: string }[] = [
   { key: 'card_balance_color',  label: 'Monthly Balance' },
   { key: 'card_savings_color',  label: 'Savings' },
   { key: 'card_emi_color',      label: 'Monthly EMI' },
+  { key: 'card_budget_color',   label: 'Monthly Budget' },
 ];
 
 export const AdminSettingsPage = () => {
@@ -41,6 +43,7 @@ export const AdminSettingsPage = () => {
         card_balance_color:  settings.card_balance_color  ?? DEFAULT_SETTINGS.card_balance_color,
         card_savings_color:  settings.card_savings_color  ?? DEFAULT_SETTINGS.card_savings_color,
         card_emi_color:      settings.card_emi_color      ?? DEFAULT_SETTINGS.card_emi_color,
+        card_budget_color:   settings.card_budget_color   ?? DEFAULT_SETTINGS.card_budget_color,
       });
     }
   }, [settings]);

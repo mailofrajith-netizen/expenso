@@ -17,6 +17,7 @@ class AppSettingsSeeder extends Seeder
             'card_balance_color'  => '#374151',
             'card_savings_color'  => '#008000',
             'card_emi_color'      => '#4B5563',
+            'card_budget_color'   => '#4F46E5',
         ];
 
         foreach ($defaults as $key => $value) {

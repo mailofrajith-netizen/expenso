@@ -29,6 +29,7 @@ export const applyTheme = (settings: AppSettings): void => {
   root.style.setProperty('--card-balance-color',  settings.card_balance_color);
   root.style.setProperty('--card-savings-color',  settings.card_savings_color);
   root.style.setProperty('--card-emi-color',      settings.card_emi_color);
+  root.style.setProperty('--card-budget-color',   settings.card_budget_color);
 
   // Accent color — derived from sidebar, used for buttons, links, inputs
   root.style.setProperty('--accent',        accent);
