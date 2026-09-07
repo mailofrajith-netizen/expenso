@@ -34,7 +34,6 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
   if (!data) return null;
 
   const family = scope === 'family';
-  const prefix = family ? 'Family ' : '';
 
   const income = family ? data.family_month_income : data.this_month_income;
   const spend  = family ? data.family_month_total  : data.this_month_total;
@@ -53,14 +52,14 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
 
   const views: SlidingView[] = [
     {
-      label: `${prefix}Monthly Income`,
+      label: 'Monthly Income',
       value: formatCurrency(income ?? '0.00'),
       color: 'var(--card-income-color, #138A7E)',
       icon:  TrendingUp,
       href:  family ? '/admin/income' : '/income',
     },
     {
-      label:    `${prefix}Monthly Expenses`,
+      label:    'Monthly Expenses',
       value:    formatCurrency(spend ?? '0.00'),
       subtitle: family ? 'All family members' : 'Your expenses only',
       color:    'var(--card-expenses-color, #1565C0)',
@@ -83,7 +82,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
   }
 
   views.push({
-    label:    `${prefix}Monthly Balance`,
+    label:    'Monthly Balance',
     value:    `${positive ? '' : '-'}${formatCurrency(Math.abs(balance))}`,
     subtitle: incomeAlert
       ? `⚠ ${fh?.income_used_pct?.toFixed(1)}% of income used this month`

@@ -20,7 +20,7 @@ const GROUPS: { key: keyof SavingsBreakdown; label: string; icon: LucideIcon }[]
 const EMPTY: SavingsGroupTotals = { monthly: '0.00', total: '0.00', count: 0 };
 
 interface MonthlySavingsCardProps {
-  /** 'family' uses the whole family's figures and prefixes the heading. */
+  /** 'family' uses the whole family's figures; the section heading says so. */
   scope?: 'user' | 'family';
 }
 
@@ -40,14 +40,13 @@ export const MonthlySavingsCard = ({ scope = 'user' }: MonthlySavingsCardProps) 
 
   const family    = scope === 'family';
   const breakdown = (family ? data.family_savings_breakdown : data.savings_breakdown) ?? null;
-  const prefix    = family ? 'Family ' : '';
 
   const views: SlidingView[] = GROUPS.map(({ key, label, icon }) => {
     const g       = breakdown?.[key] ?? EMPTY;
     const monthly = Number(g.monthly);
 
     return {
-      label: `${prefix}${label}`,
+      label,
       value: formatCurrency(g.total),
       subtitle: g.count === 0
         ? 'Nothing recorded yet'
@@ -60,5 +59,5 @@ export const MonthlySavingsCard = ({ scope = 'user' }: MonthlySavingsCardProps) 
     };
   });
 
-  return <SlidingStatCard title={`${prefix}Savings`} views={views} />;
+  return <SlidingStatCard views={views} />;
 };

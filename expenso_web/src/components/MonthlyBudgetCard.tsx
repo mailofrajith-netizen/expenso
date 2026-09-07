@@ -10,10 +10,8 @@ const formatCurrency = (value: number | string) =>
 const BUDGET_COLOR = 'var(--card-budget-color, #4F46E5)';
 
 interface MonthlyBudgetCardProps {
-  /** Card heading — the admin dashboard prefixes its cards with "Family". */
-  title?: string;
   /** Where the icon navigates to. */
-  href?:  string;
+  href?: string;
 }
 
 /**
@@ -30,10 +28,7 @@ interface MonthlyBudgetCardProps {
  * Budgets are family-scoped server-side, so the user and admin dashboards show
  * the same underlying figures; only the heading differs.
  */
-export const MonthlyBudgetCard = ({
-  title = 'Monthly Budget',
-  href  = '/budgets',
-}: MonthlyBudgetCardProps) => {
+export const MonthlyBudgetCard = ({ href = '/budgets' }: MonthlyBudgetCardProps) => {
   const { data: budgets } = useUserBudgets();
 
   const budgetList: BudgetStatus[] = budgets ?? [];
@@ -41,7 +36,6 @@ export const MonthlyBudgetCard = ({
   if (budgetList.length === 0) {
     return (
       <SlidingStatCard
-        title={title}
         views={[{
           label:    'No budgets set yet',
           value:    formatCurrency(0),
@@ -109,5 +103,5 @@ export const MonthlyBudgetCard = ({
     },
   ];
 
-  return <SlidingStatCard title={title} views={views} />;
+  return <SlidingStatCard views={views} />;
 };

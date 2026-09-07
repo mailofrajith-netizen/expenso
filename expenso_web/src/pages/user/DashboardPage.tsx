@@ -77,11 +77,20 @@ export const DashboardPage = () => {
   return (
     <div className="space-y-6">
 
-      {/* ===== Section 1: Financial Overview — two sliding cards ===== */}
+      {/* ===== Section 1: Expense / Budget / Savings tracks ===== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <MonthlyOverviewCard isAdmin={isAdmin} />
-        <MonthlyBudgetCard />
-        <MonthlySavingsCard />
+        <section className="flex flex-col">
+          <h2 className="mb-2 text-sm font-semibold text-gray-700">Expense Track</h2>
+          <MonthlyOverviewCard isAdmin={isAdmin} />
+        </section>
+        <section className="flex flex-col">
+          <h2 className="mb-2 text-sm font-semibold text-gray-700">Budget Track</h2>
+          <MonthlyBudgetCard />
+        </section>
+        <section className="flex flex-col">
+          <h2 className="mb-2 text-sm font-semibold text-gray-700">Savings Track</h2>
+          <MonthlySavingsCard />
+        </section>
       </div>
 
       {/* ===== Financial Health Alert Banners (admin only) ===== */}

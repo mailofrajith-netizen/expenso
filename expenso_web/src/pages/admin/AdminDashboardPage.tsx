@@ -83,9 +83,18 @@ export const AdminDashboardPage = () => {
     <div className="space-y-6">
       {/* Stat cards — mirrors the user dashboard, family-wide */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <MonthlyOverviewCard scope="family" />
-        <MonthlyBudgetCard title="Family Monthly Budget" href="/admin/budgets" />
-        <MonthlySavingsCard scope="family" />
+        <section className="flex flex-col">
+          <h2 className="mb-2 text-sm font-semibold text-gray-700">Family Expense Track</h2>
+          <MonthlyOverviewCard scope="family" />
+        </section>
+        <section className="flex flex-col">
+          <h2 className="mb-2 text-sm font-semibold text-gray-700">Family Budget Track</h2>
+          <MonthlyBudgetCard href="/admin/budgets" />
+        </section>
+        <section className="flex flex-col">
+          <h2 className="mb-2 text-sm font-semibold text-gray-700">Family Savings Track</h2>
+          <MonthlySavingsCard scope="family" />
+        </section>
       </div>
 
       {/* Charts row — Spending by Category LEFT, Trend RIGHT */}

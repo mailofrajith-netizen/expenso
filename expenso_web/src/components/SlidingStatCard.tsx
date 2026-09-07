@@ -50,9 +50,13 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
   const step = (dir: 1 | -1) =>
     setIndex((i) => (Math.min(i, views.length - 1) + dir + views.length) % views.length);
 
+  // min-h rather than a hard h: the height is fixed in practice, since no slide
+  // is taller than this, but a subtitle that wraps on a narrow screen can still
+  // grow rather than overflow. h-full lets the card fill its grid cell when a
+  // section heading sits above it and the row stretches to a taller sibling.
   return (
     <div
-      className="rounded-xl p-6 flex flex-col transition-colors duration-300"
+      className="rounded-xl p-6 flex flex-col h-full min-h-[200px] transition-colors duration-300"
       style={{ background: view.color, boxShadow: CARD_SHADOW }}
     >
       <div className="flex items-start justify-between gap-3">
