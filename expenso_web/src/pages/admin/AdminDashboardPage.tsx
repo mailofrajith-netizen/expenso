@@ -89,7 +89,7 @@ export const AdminDashboardPage = () => {
         <StatCard title="Family Net Worth" value={`${networthPositive ? '' : '-'}${fmt(Math.abs(familyNetWorth))}`} icon={ArrowDownUp} subtitle={networthPositive ? 'Positive balance' : 'Negative balance'} gradient={networthPositive ? 'var(--card-networth-color, #40B5AD)' : '#991b1b'} href="/admin/expenses" />
         <StatCard title="Family Monthly Income" value={fmt(dash.family_month_income)} icon={TrendingUp} gradient="var(--card-income-color, #138A7E)" href="/admin/income" />
         <StatCard title="Family Monthly Expenses" value={fmt(dash.family_month_total)} icon={Receipt} gradient="var(--card-expenses-color, #1565C0)" href="/admin/expenses" />
-        <StatCard title="Family Monthly Balance" value={`${balancePositive ? '' : '-'}${fmt(Math.abs(familyNetBalance))}`} icon={IndianRupee} subtitle={balancePositive ? 'Positive this month' : 'Negative this month'} gradient={balancePositive ? 'var(--card-balance-color, #2AAA8A)' : '#991b1b'} />
+        <StatCard title="Family Monthly Balance" value={`${balancePositive ? '' : '-'}${fmt(Math.abs(familyNetBalance))}`} icon={IndianRupee} subtitle={balancePositive ? 'Positive this month' : 'Negative this month'} gradient={balancePositive ? 'var(--card-balance-color, #374151)' : '#991b1b'} />
         <StatCard title="Family Savings" value={fmt(dash.family_month_savings)} icon={HandCoins} subtitle="This month" gradient="var(--card-savings-color, #008000)" />
         <StatCard title="Family Monthly EMI" value={fmt(dash.family_monthly_emi)} icon={CreditCard} subtitle="Pending this month" gradient="var(--card-emi-color, #4B5563)" />
       </div>

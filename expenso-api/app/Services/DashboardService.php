@@ -172,6 +172,36 @@ class DashboardService
             return $alreadyPaidThisMonth ? $carry : $carry + (float) $d->monthly_emi;
         }, 0.0);
 
+        // EMI actually debited so far this month ("till the moment"), used by the
+        // Monthly Balance card. Mirrors how $monthSavings treats recurring savings:
+        // an EMI counts once its debit day has passed, not for the whole month.
+        //
+        // Counted exactly once. recordEmiPayment() writes an Expense row when the
+        // debt has expense_category_id set, so such an EMI is ALREADY inside
+        // $monthTotal — adding it again here would double-count it. A debt with no
+        // category produces no Expense, so it must be counted here instead.
+        //
+        // Debts with no emi_debit_day are skipped: without a debit day there is no
+        // way to know whether the money has left the account yet.
+        $monthEmiDebited = $activeDebtRecords->reduce(function (float $carry, $d) use ($now) {
+            if ($d->emi_debit_day === null) {
+                return $carry;
+            }
+            if ((int) $d->emi_debit_day > $now->day) {
+                return $carry;
+            }
+
+            $recordedThisMonth = $d->last_emi_recorded_date !== null
+                && $d->last_emi_recorded_date->month === $now->month
+                && $d->last_emi_recorded_date->year  === $now->year;
+
+            if ($recordedThisMonth && $d->expense_category_id !== null) {
+                return $carry;
+            }
+
+            return $carry + (float) $d->monthly_emi;
+        }, 0.0);
+
         $activeDebts = $activeDebtRecords->map(fn ($d) => [
             'id'                    => $d->id,
             'name'                  => $d->name,
@@ -306,6 +336,10 @@ class DashboardService
             'family_month_total'    => number_format((float) $familyMonthTotal, 2, '.', ''),
             'this_month_income'     => number_format((float) $monthIncome, 2, '.', ''),
             'net_balance'           => number_format((float) ($monthIncome - $monthTotal - $monthSavings), 2, '.', ''),
+            // Monthly Balance card: income minus everything that has actually left
+            // the account so far this month — expenses, debited EMIs, savings.
+            'monthly_balance'       => number_format((float) ($monthIncome - $monthTotal - $monthEmiDebited - $monthSavings), 2, '.', ''),
+            'month_emi_debited'     => number_format($monthEmiDebited, 2, '.', ''),
             'all_time_income'       => number_format((float) $allTimeIncome, 2, '.', ''),
             'all_time_expenses'     => number_format((float) $allTimeExpenses, 2, '.', ''),
             'all_time_balance'      => number_format((float) ($allTimeIncome - $allTimeExpenses), 2, '.', ''),

@@ -67,8 +67,11 @@ export const DashboardPage = () => {
   if (error) return <ErrorMessage message="Failed to load dashboard data." />;
   if (!data) return null;
 
-  const netBalance      = Number(data.net_balance ?? 0);
-  const netPositive     = netBalance >= 0;
+  // Monthly Balance = income − (expenses + EMIs debited so far + savings).
+  // Computed server-side so the EMI half can be counted exactly once; see
+  // DashboardService::getDashboardData.
+  const monthlyBalance  = Number(data.monthly_balance ?? 0);
+  const monthlyPositive = monthlyBalance >= 0;
   const allTimeBalance  = Number(data.all_time_balance ?? 0);
   const allTimePositive = allTimeBalance >= 0;
 
@@ -169,20 +172,14 @@ export const DashboardPage = () => {
         {/* Row 2 */}
         <StatCard
           title="Monthly Balance"
-          value={`${netPositive ? '' : '-'}${formatCurrency(Math.abs(netBalance))}`}
+          value={`${monthlyPositive ? '' : '-'}${formatCurrency(Math.abs(monthlyBalance))}`}
           icon={IndianRupee}
           subtitle={
             incomeAlert
               ? `⚠ ${fh?.income_used_pct?.toFixed(1)}% of income used this month`
-              : netPositive ? 'Positive this month' : 'Negative this month'
+              : monthlyPositive ? 'After expenses, EMIs & savings' : 'Overspent this month'
           }
-          gradient={
-            incomeAlert
-              ? '#F97316'
-              : netPositive
-              ? 'var(--card-balance-color, #2AAA8A)'
-              : '#991b1b'
-          }
+          gradient={incomeAlert ? '#F97316' : 'var(--card-balance-color, #374151)'}
           href="/reports"
         />
 

@@ -245,6 +245,10 @@ export interface DashboardData {
   family_month_total: string;
   this_month_income: string;
   net_balance: string;
+  /** Income − (expenses + EMIs debited so far + savings) for the current month. */
+  monthly_balance: string;
+  /** EMI that has actually left the account this month (debit day passed). */
+  month_emi_debited: string;
   all_time_income: string;
   all_time_expenses: string;
   all_time_balance: string;

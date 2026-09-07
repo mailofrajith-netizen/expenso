@@ -14,7 +14,7 @@ class AppSettingsSeeder extends Seeder
             'card_networth_color' => '#40B5AD',
             'card_income_color'   => '#138A7E',
             'card_expenses_color' => '#1565C0',
-            'card_balance_color'  => '#2AAA8A',
+            'card_balance_color'  => '#374151',
             'card_savings_color'  => '#008000',
             'card_emi_color'      => '#4B5563',
         ];
