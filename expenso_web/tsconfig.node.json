@@ -5,7 +5,13 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
-    "strict": true
+    "strict": true,
+
+    // Emit OUTSIDE the project root. Without these, `tsc -b` wrote
+    // vite.config.js next to vite.config.ts - and Vite resolves .js BEFORE .ts,
+    // so the stale build artifact silently won over the source it came from.
+    "outDir": "./node_modules/.tmp/vite-config",
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
   "include": ["vite.config.ts"]
 }

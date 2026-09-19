@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Build artifacts from `tsc -b` over vite.config.ts - Vite resolves
+# vite.config.js BEFORE vite.config.ts, so these must never come back.
+vite.config.js
+vite.config.d.ts
