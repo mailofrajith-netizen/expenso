@@ -32,6 +32,7 @@ import { DebtFormPage } from './pages/user/DebtFormPage';
 import { DebtsPage } from './pages/user/DebtsPage';
 import { ExpenseFormPage } from './pages/user/ExpenseFormPage';
 import { ExpensesPage } from './pages/user/ExpensesPage';
+import { BankImportPage } from './pages/user/BankImportPage';
 import { GPayImportPage } from './pages/user/GPayImportPage';
 import { IncomeFormPage } from './pages/user/IncomeFormPage';
 import { IncomePage } from './pages/user/IncomePage';
@@ -93,6 +94,7 @@ export default function App() {
             <Route path="/debts/new"          element={<DebtFormPage />} />
             <Route path="/debts/:id/edit"     element={<DebtFormPage />} />
             <Route path="/gpay-import"        element={<GPayImportPage />} />
+            <Route path="/bank-import"        element={<BankImportPage />} />
             <Route path="/profile"            element={<ProfilePage />} />
             <Route path="/tasks"              element={<TasksPage />} />
             <Route path="/settings"           element={<SettingsPage />} />

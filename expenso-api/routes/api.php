@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminIncomeController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\AdminTransferController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BankImportController;
 use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -78,6 +79,14 @@ Route::prefix('v1')->group(function () {
             Route::get('dashboard', [DashboardController::class, 'index']);
 
             Route::apiResource('tasks', TaskController::class);
+
+            // Bank statement import — the PDF is parsed in the browser; these
+            // endpoints only track which statement lines were already handled.
+            Route::prefix('bank-import')->controller(BankImportController::class)->group(function () {
+                Route::post('check',  'check');
+                Route::post('ignore', 'ignore');
+                Route::post('import', 'import');
+            });
 
             Route::prefix('reports')->controller(ReportController::class)->group(function () {
                 Route::get('/',       'index');
