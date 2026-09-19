@@ -84,22 +84,70 @@ jobs:
             echo "Target database: $DB_NAME on $DB_HOST:$DB_PORT"
 
             command -v mysql >/dev/null 2>&1 || { echo "FATAL: mysql client not on PATH"; exit 1; }
-            MYSQL="mysql --default-character-set=utf8mb4 -h$DB_HOST -P$DB_PORT -u$DB_USER -p$DB_PASS $DB_NAME"
+
+            # Credentials go in a 0600 defaults-file rather than on the command
+            # line: it keeps the password out of `ps`, and it sidesteps the
+            # word-splitting that an unquoted -p$DB_PASS is prone to. my.cnf
+            # treats '#' as a comment and honours backslash escapes inside a
+            # double-quoted value, so escape \ and " before writing it.
+            CNF="$(mktemp)"
+            chmod 600 "$CNF"
+            trap 'rm -f "$CNF"' EXIT
+            ESC_PASS=$(printf '%s' "$DB_PASS" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
+            printf '[client]\nuser="%s"\npassword="%s"\n' "$DB_USER" "$ESC_PASS" > "$CNF"
+
+            # DB_HOST=localhost over TCP resolves to ::1 on this box, and the
+            # grant is for localhost/127.0.0.1 — so ::1 is refused even though
+            # the password is right. Laravel gets in because PDO uses the unix
+            # socket. Probe the same way: socket first, then IPv4, then whatever
+            # .env says, and use the first that actually authenticates.
+            CONN=""
+            for candidate in \
+                "--protocol=socket" \
+                "--protocol=tcp --host=127.0.0.1 --port=$DB_PORT" \
+                "--protocol=tcp --host=$DB_HOST --port=$DB_PORT"; do
+              if mysql --defaults-extra-file="$CNF" $candidate \
+                       -N -B -e "SELECT 1;" "$DB_NAME" >/dev/null 2>&1; then
+                CONN="$candidate"
+                echo "Connected via: $candidate"
+                break
+              fi
+              echo "  (no luck via: $candidate)"
+            done
+            [ -n "$CONN" ] || {
+              echo "FATAL: could not authenticate to '$DB_NAME' as '$DB_USER' by"
+              echo "socket, 127.0.0.1 or $DB_HOST. Nothing was touched."
+              exit 1
+            }
+
+            MYSQL="mysql --defaults-extra-file=$CNF $CONN --default-character-set=utf8mb4 $DB_NAME"
+
+            # A query failing inside echo "$(...)" leaves echo's exit status at 0,
+            # so `set -e` sails straight past it — that is how the first run
+            # printed six access-denied errors instead of stopping at the first.
+            # Assign first, THEN test, and keep the exit out of any subshell
+            # (an `exit` inside $(...) would only kill the substitution).
+            print_counts() {
+              for t in $1; do
+                n=$($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;") || {
+                  echo "FATAL: could not read table '$t'. Nothing was touched."
+                  exit 1
+                }
+                echo "  $t = $n"
+              done
+            }
 
             TARGETS="expenses incomes savings debts tasks"
             if [ "$INCLUDE_BUDGETS" = "true" ]; then
               TARGETS="$TARGETS user_category_budgets"
             fi
+            KEEP="users families categories saving_categories app_settings"
             echo "Will clear: $TARGETS"
 
             echo "--- counts BEFORE ---"
-            for t in $TARGETS; do
-              echo "  $t = $($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;")"
-            done
+            print_counts "$TARGETS"
             echo "--- kept untouched ---"
-            for t in users families categories saving_categories app_settings; do
-              echo "  $t = $($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;")"
-            done
+            print_counts "$KEEP"
 
             # ---- Backup ----
             if [ "$SKIP_BACKUP" = "true" ]; then
@@ -112,9 +160,19 @@ jobs:
               # Whole database, not just the cleared tables - a restore wants the
               # users and categories the records point at.
               # --no-tablespaces: shared hosting rarely grants the PROCESS privilege.
-              mysqldump --default-character-set=utf8mb4 --single-transaction --quick \
-                        --no-tablespaces -h$DB_HOST -P$DB_PORT -u$DB_USER -p$DB_PASS \
-                        "$DB_NAME" | gzip -9 > "$BACKUP"
+              # Same defaults-file and same probed connection as the client, so
+              # the dump cannot fail on auth after the probe has succeeded.
+              # set -o pipefail is NOT assumed here: the gzip at the end of the
+              # pipe would mask a mysqldump failure, which is exactly how the
+              # first run produced a partial dump. The marker check below is the
+              # real guard, but fail fast on the exit status too.
+              set -o pipefail 2>/dev/null || true
+              mysqldump --defaults-extra-file="$CNF" $CONN \
+                        --default-character-set=utf8mb4 --single-transaction --quick \
+                        --no-tablespaces "$DB_NAME" | gzip -9 > "$BACKUP" || {
+                echo "FATAL: mysqldump failed. Not clearing."
+                exit 1
+              }
               # A truncated or empty dump is worse than no dump - refuse to go on.
               [ -s "$BACKUP" ] || { echo "FATAL: backup is empty. Not clearing."; exit 1; }
               gzip -t "$BACKUP" || { echo "FATAL: backup failed its integrity check. Not clearing."; exit 1; }
@@ -144,16 +202,17 @@ jobs:
             echo "--- counts AFTER ---"
             leftover=0
             for t in $TARGETS; do
-              n=$($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;")
+              n=$($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;") || {
+                echo "FATAL: could not re-read table '$t' to verify."
+                exit 1
+              }
               echo "  $t = $n"
               [ "$n" = "0" ] || leftover=1
             done
             [ "$leftover" = "0" ] || { echo "FATAL: some tables still hold rows."; exit 1; }
 
             echo "--- still present ---"
-            for t in users families categories saving_categories app_settings; do
-              echo "  $t = $($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;")"
-            done
+            print_counts "$KEEP"
 
             PHP_BIN=""
             for c in php php8.4 php8.3 php8.2; do
