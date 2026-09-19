@@ -122,6 +122,18 @@ jobs:
 
             MYSQL="mysql --defaults-extra-file=$CNF $CONN --default-character-set=utf8mb4 $DB_NAME"
 
+            # Each invocation opens a NEW connection, and this shared host drops
+            # the socket now and then — a run once died on the final report with
+            # "ERROR 2002 ... can't connect through socket" after the clear had
+            # already succeeded. One retry absorbs that blip.
+            row_count() {
+              n=$($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$1\`;" 2>/dev/null) && return 0
+              sleep 3
+              n=$($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$1\`;" 2>/dev/null) && return 0
+              n=""
+              return 1
+            }
+
             # A query failing inside echo "$(...)" leaves echo's exit status at 0,
             # so `set -e` sails straight past it — that is how the first run
             # printed six access-denied errors instead of stopping at the first.
@@ -129,11 +141,26 @@ jobs:
             # (an `exit` inside $(...) would only kill the substitution).
             print_counts() {
               for t in $1; do
-                n=$($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;") || {
+                row_count "$t" || {
                   echo "FATAL: could not read table '$t'. Nothing was touched."
                   exit 1
                 }
                 echo "  $t = $n"
+              done
+            }
+
+            # Same, but for the closing report only: by then the clear has run
+            # and verified itself, so a dropped connection while printing a
+            # summary must NOT fail the run and scare everyone into thinking the
+            # data is in a bad state. Report it and move on.
+            print_counts_soft() {
+              for t in $1; do
+                if row_count "$t"; then
+                  echo "  $t = $n"
+                else
+                  echo "  $t = (could not read just now - connection blip;"
+                  echo "        this table was never touched, so it is unaffected)"
+                fi
               done
             }
 
@@ -202,7 +229,7 @@ jobs:
             echo "--- counts AFTER ---"
             leftover=0
             for t in $TARGETS; do
-              n=$($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;") || {
+              row_count "$t" || {
                 echo "FATAL: could not re-read table '$t' to verify."
                 exit 1
               }
@@ -212,7 +239,7 @@ jobs:
             [ "$leftover" = "0" ] || { echo "FATAL: some tables still hold rows."; exit 1; }
 
             echo "--- still present ---"
-            print_counts "$KEEP"
+            print_counts_soft "$KEEP"
 
             PHP_BIN=""
             for c in php php8.4 php8.3 php8.2; do
