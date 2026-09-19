@@ -192,19 +192,43 @@ php artisan config:clear && php artisan route:clear && php artisan view:clear &&
 
 ---
 
-## One-off: clearing the live records
+## Clearing the live records
 
 `.github/workflows/clear-live-data.yml` ("CLEAR LIVE DATA") empties the record
 tables — `expenses`, `incomes`, `savings`, `debts`, `tasks`, and optionally
 `user_category_budgets`. Accounts, families, categories, saving categories,
-app settings, tokens and sessions are left alone, so nobody is logged out.
+app settings, tokens and sessions are left alone, so nobody is logged out and
+the app simply comes up empty.
 
-This is a deliberate exception to the golden rule at the top of this file. It is
-**manual dispatch only** and asks for the phrase `REMOVE ALL DATA`, so a push can
-never fire it. It takes a full `mysqldump` to `~/expenso-backups/` first and
-aborts if that dump is empty, corrupt, or missing its completion marker.
+This is a deliberate exception to the golden rule at the top of this file, and
+it is kept in `main` on purpose as a standing maintenance tool.
+
+**To run it:** Actions ▸ "CLEAR LIVE DATA" ▸ Run workflow ▸ set the first
+dropdown to `YES - remove all data` ▸ Run workflow.
+
+Safeguards:
+
+- **Manual dispatch only.** No `push:` trigger, so no commit can set it off.
+- **Defaults to cancel.** The confirmation is a dropdown, not a text box — it
+  was free text once, the browser autofilled a stale value into it, and the run
+  failed. Left alone, the workflow does nothing.
+- **Backs up first,** with `mysqldump` to `~/expenso-backups/` on the server,
+  and refuses to delete anything if that dump is empty, fails its gzip check, or
+  lacks its completion marker.
+- **Verifies afterwards** with a real `COUNT(*)` per table.
+- **Explicit table list.** A table added to the schema later is *not* cleared
+  automatically — add it to `TARGETS` in the workflow if it should be.
 
 To restore: `zcat ~/expenso-backups/<file>.sql.gz | mysql -u<user> -p <db>`.
+The run's own log prints the exact path of the backup it took.
 
-**Delete the workflow file once the clear-out is done** — it should not sit in
-`main` as a standing button.
+### Gotchas found the hard way
+
+- **Connect via the unix socket, not TCP.** `DB_HOST=localhost` resolves to the
+  IPv6 loopback `::1`, and the MySQL grant is for `localhost`/`127.0.0.1` — so a
+  TCP connection is refused with "Access denied" even though the password is
+  correct. Laravel is unaffected because PDO uses the socket. The workflow probes
+  socket → `127.0.0.1` → `.env` host and uses the first that authenticates.
+- **The socket drops occasionally.** Each `mysql` call is a new connection, and
+  a run once failed on the closing summary with `ERROR 2002` *after* the clear
+  had succeeded. Reads retry once, and the closing report is non-fatal.

@@ -1,6 +1,6 @@
 name: CLEAR LIVE DATA
 
-# DESTRUCTIVE - one-off maintenance workflow.
+# DESTRUCTIVE - kept deliberately as a standing maintenance tool.
 #
 # Empties the RECORD tables in the live database:
 #     expenses, incomes, savings, debts, tasks
@@ -10,22 +10,33 @@ name: CLEAR LIVE DATA
 # sessions. Nobody is logged out; the app simply comes up empty.
 #
 # The wipe list is deliberately EXPLICIT rather than "everything except ...",
-# so a table added later is never cleared by surprise.
+# so a table added later is never cleared by surprise. If you add a table whose
+# rows should also be cleared, add it to TARGETS below - it will NOT be picked
+# up automatically, and that is on purpose.
 #
-# This contradicts the runbook's golden rule ("the live database is only ever
-# migrated - never wiped"). It exists because it was explicitly asked for.
-# DELETE THIS FILE once the clear-out is done.
+# This is a deliberate exception to the runbook's golden rule ("the live
+# database is only ever migrated - never wiped").
 #
-# Manual dispatch only - it is NOT wired to `push`, so merging it changes
-# nothing on its own. Actions > "CLEAR LIVE DATA" > Run workflow.
+# HOW TO RUN: Actions > "CLEAR LIVE DATA" > Run workflow > set the first
+# dropdown to "YES - remove all data" > Run workflow.
+#
+# It always takes a full backup first, to ~/expenso-backups/ on the server, and
+# refuses to delete anything if that backup is not sound. Manual dispatch only -
+# it is NOT wired to `push`, so no commit can ever set it off.
 
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Type exactly: REMOVE ALL DATA'
-        required: true
-        default: ''
+        # A dropdown, not free text: the browser autofilled a stale value into
+        # the old "type the phrase" box and failed a run. Defaults to cancel, so
+        # running this by accident does nothing.
+        description: 'Permanently delete all records?'
+        type: choice
+        options:
+          - 'no - cancel'
+          - 'YES - remove all data'
+        default: 'no - cancel'
       include_budgets:
         description: 'Also clear per-category budget limits (user_category_budgets)'
         type: boolean
@@ -43,10 +54,11 @@ jobs:
   clear:
     runs-on: ubuntu-latest
     steps:
-      - name: Check the confirmation phrase
+      - name: Check the confirmation
         run: |
-          if [ "${{ github.event.inputs.confirm }}" != "REMOVE ALL DATA" ]; then
-            echo "Confirmation phrase did not match. Nothing was touched."
+          if [ "${{ github.event.inputs.confirm }}" != "YES - remove all data" ]; then
+            echo "Not confirmed - the dropdown was left on 'no - cancel'."
+            echo "Nothing was touched. This is the safe default."
             exit 1
           fi
           echo "Confirmed. Clearing records from the LIVE database."
@@ -252,7 +264,19 @@ jobs:
               $PHP_BIN artisan cache:clear || true
             fi
 
-            echo "Records cleared. Accounts, categories and settings are untouched."
+            echo ""
+            echo "============================================================"
+            echo " DONE. Records cleared; accounts, categories and settings"
+            echo " are untouched, and nobody has been logged out."
+            if [ "$SKIP_BACKUP" != "true" ]; then
+              echo ""
+              echo " To undo this, restore the backup taken just now:"
+              echo "   $BACKUP"
+              echo ""
+              echo " Backups kept on the server (newest last):"
+              ls -1sh "$BACKUP_DIR" 2>/dev/null | tail -10 | sed 's/^/   /'
+            fi
+            echo "============================================================"
 
       - name: Smoke test
         if: always()
