@@ -17,7 +17,7 @@ interface MonthlyBudgetCardProps {
 /**
  * Dashboard card that slides through the Budgets page summary figures — five of
  * them, because that page's third tile itself switches between Actual Required
- * and Net Balance.
+ * and Net Balance — which this card calls Remaining Budget.
  *
  * Reads from useUserBudgets() — the same hook and query key the Budgets page
  * uses — so React Query serves both from one cache entry and the numbers can
@@ -91,9 +91,13 @@ export const MonthlyBudgetCard = ({ href = '/budgets' }: MonthlyBudgetCardProps)
       href,
     },
     {
-      label:    'Net Balance',
+      label:    'Remaining Budget',
       value:    signed(netBalance),
-      subtitle: netBalance < 0 ? 'Over total budget' : 'Total budget remaining',
+      // The label already says "remaining", so the subtitle earns its place by
+      // saying what is left OF, and by naming the overspend case outright.
+      subtitle: netBalance < 0
+        ? `Over the ${formatCurrency(limit)} budget`
+        : `of ${formatCurrency(limit)} budgeted`,
       color:    BUDGET_COLOR,
       icon:     Wallet,
       href,
