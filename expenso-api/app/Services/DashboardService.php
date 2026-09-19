@@ -53,9 +53,9 @@ class DashboardService
      * For each: what has gone in this month, the all-time total invested, and
      * how many entries make it up.
      *
-     * Unlike the headline savings figures this DOES include lumpsum entries — an
-     * FD is normally a single lumpsum, so a card that excluded them would report
-     * ₹0 for the one group most likely to hold real money.
+     * Lumpsum entries are left out, matching the headline savings figures,
+     * which have always excluded them. A category whose entries are ALL lumpsum
+     * therefore drops off the card entirely — it has nothing to report here.
      *
      * Recurring entries are worth amount × months active, matching how all-time
      * savings is calculated elsewhere in this service.
@@ -72,8 +72,15 @@ class DashboardService
         $groups = [];
 
         foreach ($savings as $s) {
+            // Lumpsums are not part of this card. Skipped before the group is
+            // created, so a category made up entirely of lumpsums does not
+            // appear as an empty slide.
+            if ((bool) ($s->is_lumpsum ?? false)) {
+                continue;
+            }
+
             // The category when the entry has one; otherwise the category its
-            // type belongs to, so a lumpsum lands beside its own kind.
+            // type belongs to, so a typed entry lands beside its own kind.
             $label = $s->savingCategory?->name
                 ?? (self::TYPE_TO_CATEGORY[$this->savingTypeValue($s)] ?? 'Other');
             $label = trim((string) $label);
@@ -96,12 +103,11 @@ class DashboardService
             }
 
             $amount         = (float) $s->amount;
-            $isLumpsum      = (bool) ($s->is_lumpsum ?? false);
             $isRecurring    = (bool) ($s->is_recurring ?? false);
             $datedThisMonth = $s->date->betweenIncluded($monthStart, $monthEnd);
             $dayReached     = (int) $s->date->format('d') <= $now->day;
 
-            if ($isRecurring && ! $isLumpsum) {
+            if ($isRecurring) {
                 // Contributes every month from its start date onwards.
                 if ($s->date->lte($now) && $dayReached) {
                     $groups[$key]['monthly'] += $amount;
@@ -110,7 +116,7 @@ class DashboardService
                 $monthsCount   = $dayReached ? $monthsElapsed + 1 : $monthsElapsed;
                 $groups[$key]['total'] += $amount * max(0, $monthsCount);
             } else {
-                // One-off (including lumpsum): counts once, in its own month.
+                // A one-off: counts once, in its own month.
                 if ($datedThisMonth) {
                     $groups[$key]['monthly'] += $amount;
                 }

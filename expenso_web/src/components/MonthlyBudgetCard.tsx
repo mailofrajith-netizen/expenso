@@ -58,11 +58,18 @@ export const MonthlyBudgetCard = ({ href = '/budgets' }: MonthlyBudgetCardProps)
 
   const signed = (v: number) => (v < 0 ? `-${formatCurrency(Math.abs(v))}` : formatCurrency(v));
 
+  // A budget carries its own period, so these figures are only a monthly view
+  // when every budget is monthly (the default). Rather than call a yearly
+  // budget "this month", the card says which it is — and says so plainly when
+  // the periods are mixed, since that is the case worth noticing.
+  const allMonthly  = budgetList.every((b) => (b.period ?? 'monthly') === 'monthly');
+  const periodLabel = allMonthly ? 'this month' : 'this period';
+
   const views: SlidingView[] = [
     {
       label:    'Total Budget',
       value:    formatCurrency(limit),
-      subtitle: `${budgetList.length} categor${budgetList.length === 1 ? 'y' : 'ies'}`,
+      subtitle: `${budgetList.length} categor${budgetList.length === 1 ? 'y' : 'ies'} · ${allMonthly ? 'monthly' : 'mixed periods'}`,
       color:    BUDGET_COLOR,
       icon:     Wallet,
       href,
@@ -70,7 +77,7 @@ export const MonthlyBudgetCard = ({ href = '/budgets' }: MonthlyBudgetCardProps)
     {
       label:    'Total Spent',
       value:    formatCurrency(spent),
-      subtitle: `${pct}% of budget`,
+      subtitle: `${pct}% of budget ${periodLabel}`,
       color:    BUDGET_COLOR,
       icon:     Wallet,
       href,
@@ -78,7 +85,7 @@ export const MonthlyBudgetCard = ({ href = '/budgets' }: MonthlyBudgetCardProps)
     {
       label:    'Actual Required',
       value:    formatCurrency(actualRequired),
-      subtitle: 'Still needed this period',
+      subtitle: `Still needed ${periodLabel}`,
       color:    BUDGET_COLOR,
       icon:     Wallet,
       href,
