@@ -38,8 +38,8 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
   const income = family ? data.family_month_income : data.this_month_income;
   const spend  = family ? data.family_month_total  : data.this_month_total;
 
-  // Income − (expenses + EMIs debited so far + savings). Computed server-side so
-  // the EMI half is counted exactly once; see DashboardService.
+  // Income − (expenses + savings) for the month. Computed server-side; see
+  // DashboardService.
   const balance = Number(
     family
       ? data.family_monthly_balance ?? data.family_net_balance ?? 0
@@ -87,11 +87,11 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
     subtitle: incomeAlert
       ? `⚠ ${fh?.income_used_pct?.toFixed(1)}% of income used this month`
       : positive
-      ? 'After expenses, EMIs & savings'
+      ? 'After expenses & savings'
       : 'Overspent this month',
     color:    incomeAlert ? '#F97316' : 'var(--card-balance-color, #374151)',
     icon:     IndianRupee,
-    href:     family ? '/admin/expenses' : '/reports',
+    href:     family ? '/admin/expenses' : '/expenses',
   });
 
   return <SlidingStatCard views={views} />;

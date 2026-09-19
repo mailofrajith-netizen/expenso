@@ -11,16 +11,13 @@ use App\Http\Controllers\Api\V1\BankImportController;
 use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\DashboardController;
-use App\Http\Controllers\Api\V1\DebtController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\FamilyMemberController;
 use App\Http\Controllers\Api\V1\FamilyRegistrationController;
 use App\Http\Controllers\Api\V1\IncomeController;
-use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SavingCategoryController;
 use App\Http\Controllers\Api\V1\SavingController;
 use App\Http\Controllers\Api\V1\SettingsController;
-use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SuperAdminAnalyticsController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SuperAdminFamilyController;
 use App\Http\Controllers\Api\V1\SuperAdmin\SuperAdminUserController;
@@ -71,14 +68,7 @@ Route::prefix('v1')->group(function () {
             Route::apiResource('income', IncomeController::class);
             Route::apiResource('savings', SavingController::class);
 
-            Route::get('debts/emi-alerts',       [DebtController::class, 'emiAlerts']);
-            Route::post('debts/{id}/record-emi', [DebtController::class, 'recordEmiPayment']);
-            Route::patch('debts/{id}/pay-emi',   [DebtController::class, 'payEmi']);
-            Route::apiResource('debts', DebtController::class);
-
             Route::get('dashboard', [DashboardController::class, 'index']);
-
-            Route::apiResource('tasks', TaskController::class);
 
             // Bank statement import — the PDF is parsed in the browser; these
             // endpoints only track which statement lines were already handled.
@@ -86,11 +76,6 @@ Route::prefix('v1')->group(function () {
                 Route::post('check',  'check');
                 Route::post('ignore', 'ignore');
                 Route::post('import', 'import');
-            });
-
-            Route::prefix('reports')->controller(ReportController::class)->group(function () {
-                Route::get('/',       'index');
-                Route::get('/export', 'export');
             });
 
             // Budget routes — read-only for all users (family-wide spending vs admin limits)

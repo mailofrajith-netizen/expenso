@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Debt;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Saving;
@@ -121,43 +120,6 @@ class DashboardService
         $t = $saving->type;
 
         return $t instanceof \App\Enums\SavingType ? $t->value : (string) $t;
-    }
-
-    /**
-     * EMI that has actually been debited so far this month ("till the moment"),
-     * for the given collection of active debts.
-     *
-     * Mirrors how monthly savings treats recurring entries: an EMI counts once
-     * its debit day has passed, not for the whole month.
-     *
-     * Counted exactly once. DebtController::recordEmiPayment() writes an Expense
-     * row when the debt has expense_category_id set, so such an EMI is ALREADY
-     * inside the month's expense total — counting it here too would double it. A
-     * debt with no category produces no Expense, so it must be counted here.
-     *
-     * Debts with no emi_debit_day are skipped: without a debit day there is no
-     * way to know whether the money has left the account yet.
-     */
-    private function emiDebitedThisMonth(\Illuminate\Support\Collection $debts, Carbon $now): float
-    {
-        return $debts->reduce(function (float $carry, $d) use ($now) {
-            if ($d->emi_debit_day === null) {
-                return $carry;
-            }
-            if ((int) $d->emi_debit_day > $now->day) {
-                return $carry;
-            }
-
-            $recordedThisMonth = $d->last_emi_recorded_date !== null
-                && $d->last_emi_recorded_date->month === $now->month
-                && $d->last_emi_recorded_date->year  === $now->year;
-
-            if ($recordedThisMonth && $d->expense_category_id !== null) {
-                return $carry;
-            }
-
-            return $carry + (float) $d->monthly_emi;
-        }, 0.0);
     }
 
     public function getDashboardData(int $userId, ?int $familyId = null): array
@@ -314,36 +276,6 @@ class DashboardService
             ? $this->savingsBreakdown(Saving::with('savingCategory')->whereIn('user_id', $familyUserIds)->get(), $now)
             : $savingsBreakdown;
 
-        // Debts
-        $activeDebtRecords = Debt::forUser($userId)->where('is_active', true)->get();
-
-        // Monthly EMI total = only debts whose EMI has NOT yet been recorded this month
-        $monthlyEmiTotal = $activeDebtRecords->reduce(function (float $carry, $d) use ($now) {
-            $alreadyPaidThisMonth = $d->last_emi_recorded_date !== null
-                && $d->last_emi_recorded_date->month === $now->month
-                && $d->last_emi_recorded_date->year  === $now->year;
-
-            return $alreadyPaidThisMonth ? $carry : $carry + (float) $d->monthly_emi;
-        }, 0.0);
-
-        $monthEmiDebited = $this->emiDebitedThisMonth($activeDebtRecords, $now);
-
-        $activeDebts = $activeDebtRecords->map(fn ($d) => [
-            'id'                    => $d->id,
-            'name'                  => $d->name,
-            'lender'                => $d->lender,
-            'monthly_emi'           => number_format((float) $d->monthly_emi, 2, '.', ''),
-            'total_emis'            => $d->total_emis,
-            'paid_emis'             => $d->paid_emis,
-            'remaining_emis'        => $d->total_emis - $d->paid_emis,
-            'remaining_amount'      => number_format((float) (($d->total_emis - $d->paid_emis) * $d->monthly_emi), 2, '.', ''),
-            'completion_percentage' => $d->total_emis > 0 ? round(($d->paid_emis / $d->total_emis) * 100, 2) : 0,
-            'start_date'            => $d->start_date->format('Y-m-d'),
-            'notes'                 => $d->notes,
-            'is_active'             => $d->is_active,
-        ]);
-        $totalDebt = $activeDebts->sum(fn ($d) => (float) $d['remaining_amount']);
-
         // Category spending trend — last 6 months (startOfMonth prevents Carbon month-end overflow)
         $months = [];
         for ($i = 5; $i >= 0; $i--) {
@@ -399,32 +331,13 @@ class DashboardService
         $familyMonthSavings    = $familyId ? (float) Saving::whereIn('user_id', $familyUserIds)->where('is_lumpsum', false)->whereBetween('date', [$monthStart, $monthEnd])->sum('amount') : (float) $monthSavings;
         $familyAllTimeSavings  = $familyId ? (float) Saving::whereIn('user_id', $familyUserIds)->where('is_lumpsum', false)->sum('amount') : (float) $allTimeSavings;
 
-        // Family pending EMI this month (all members' debts not yet recorded)
-        $familyMonthlyEmi = $familyId
-            ? Debt::where('family_id', $familyId)->where('is_active', true)->get()
-                ->reduce(function (float $carry, $d) use ($now) {
-                    $paid = $d->last_emi_recorded_date !== null
-                        && $d->last_emi_recorded_date->month === $now->month
-                        && $d->last_emi_recorded_date->year  === $now->year;
-                    return $paid ? $carry : $carry + (float) $d->monthly_emi;
-                }, 0.0)
-            : $monthlyEmiTotal;
-
         $familyNetWorth   = $familyAllTimeIncome - $familyAllTimeExpenses;
         $familyNetBalance = $familyMonthIncome - (float) $familyMonthTotal - $familyMonthSavings;
 
         // Family equivalent of monthly_balance, so the admin dashboard's Monthly
         // Balance card reports the same shape of figure as the user dashboard's.
-        $familyMonthEmiDebited = $familyId
-            ? $this->emiDebitedThisMonth(
-                Debt::where('family_id', $familyId)->where('is_active', true)->get(),
-                $now
-            )
-            : $monthEmiDebited;
-
         $familyMonthlyBalance = $familyMonthIncome
             - (float) $familyMonthTotal
-            - $familyMonthEmiDebited
             - $familyMonthSavings;
         // ──────────────────────────────────────────────────────────────────────
 
@@ -439,22 +352,10 @@ class DashboardService
             'remaining'
         ));
 
-        // Upcoming EMI within next 7 days not yet paid this month (requires emi_debit_day set)
-        $upcomingEmiForAlert = $familyId
-            ? (float) Debt::where('family_id', $familyId)->where('is_active', true)->get()
-                ->filter(function ($d) use ($now) {
-                    $paid = $d->last_emi_recorded_date !== null
-                        && $d->last_emi_recorded_date->month === $now->month
-                        && $d->last_emi_recorded_date->year  === $now->year;
-                    if ($paid || $d->emi_debit_day === null) return false;
-                    $dayDiff = $d->emi_debit_day - $now->day;
-                    return $dayDiff >= 0 && $dayDiff <= 7;
-                })
-                ->sum('monthly_emi')
-            : 0.0;
-
         $remainingBalance = $familyMonthIncome - (float) $familyMonthTotal;
-        $safetyThreshold  = $remainingBudgetRequirements + $upcomingEmiForAlert;
+        // Was "remaining budget + EMIs due within 7 days" until debts were
+        // removed from the product; the budget requirement is what is left.
+        $safetyThreshold  = $remainingBudgetRequirements;
 
         $financialHealth = [
             'income_used_pct'        => $incomeUsedPct,
@@ -462,7 +363,6 @@ class DashboardService
             'networth_alert'         => $safetyThreshold > 0 && $remainingBalance < $safetyThreshold,
             'remaining_balance'      => number_format($remainingBalance, 2, '.', ''),
             'remaining_budget'       => number_format($remainingBudgetRequirements, 2, '.', ''),
-            'upcoming_emi_total'     => number_format($upcomingEmiForAlert, 2, '.', ''),
             'safety_threshold'       => number_format($safetyThreshold, 2, '.', ''),
             'family_net_worth'       => number_format($familyNetWorth, 2, '.', ''),
             'total_budget_sum'       => number_format((float) array_sum(array_column($allBudgetStatuses, 'limit')), 2, '.', ''),
@@ -477,9 +377,9 @@ class DashboardService
             'this_month_income'     => number_format((float) $monthIncome, 2, '.', ''),
             'net_balance'           => number_format((float) ($monthIncome - $monthTotal - $monthSavings), 2, '.', ''),
             // Monthly Balance card: income minus everything that has actually left
-            // the account so far this month — expenses, debited EMIs, savings.
-            'monthly_balance'       => number_format((float) ($monthIncome - $monthTotal - $monthEmiDebited - $monthSavings), 2, '.', ''),
-            'month_emi_debited'     => number_format($monthEmiDebited, 2, '.', ''),
+            // the account so far this month — expenses and savings. It also
+            // subtracted debited EMIs until debts were removed from the product.
+            'monthly_balance'       => number_format((float) ($monthIncome - $monthTotal - $monthSavings), 2, '.', ''),
             'all_time_income'       => number_format((float) $allTimeIncome, 2, '.', ''),
             'all_time_expenses'     => number_format((float) $allTimeExpenses, 2, '.', ''),
             'all_time_balance'      => number_format((float) ($allTimeIncome - $allTimeExpenses), 2, '.', ''),
@@ -499,19 +399,14 @@ class DashboardService
             'all_time_savings'      => number_format((float) $allTimeSavings, 2, '.', ''),
             'savings_breakdown'        => $savingsBreakdown,
             'family_savings_breakdown' => $familySavingsBreakdown,
-            'active_debts'          => $activeDebts->values()->all(),
-            'total_debt'            => number_format($totalDebt, 2, '.', ''),
-            'monthly_emi_total'     => number_format($monthlyEmiTotal, 2, '.', ''),
             'category_trend'        => $categoryTrend,
             // Family-wide totals for admin stat cards
             'family_month_income'      => number_format($familyMonthIncome, 2, '.', ''),
             'family_net_balance'       => number_format($familyNetBalance, 2, '.', ''),
             'family_monthly_balance'   => number_format($familyMonthlyBalance, 2, '.', ''),
-            'family_month_emi_debited' => number_format($familyMonthEmiDebited, 2, '.', ''),
             'family_net_worth'         => number_format($familyNetWorth, 2, '.', ''),
             'family_month_savings'     => number_format($familyMonthSavings, 2, '.', ''),
             'family_all_time_savings'  => number_format($familyAllTimeSavings, 2, '.', ''),
-            'family_monthly_emi'       => number_format($familyMonthlyEmi, 2, '.', ''),
             'financial_health'      => $financialHealth,
         ];
     }

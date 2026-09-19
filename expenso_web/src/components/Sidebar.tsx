@@ -1,4 +1,4 @@
-import { BarChart2, CheckSquare, CreditCard, FileText, HandCoins, Landmark, LayoutDashboard, Palette, Receipt, TrendingUp, Wallet, X } from 'lucide-react';
+import { BarChart2, HandCoins, Landmark, LayoutDashboard, Palette, Receipt, TrendingUp, Wallet, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 // Dashboard always first; rest sorted alphabetically — Profile & Settings in header dropdown
@@ -6,12 +6,9 @@ const navItems = [
   { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/bank-import', icon: Landmark,        label: 'Bank Import' },
   { to: '/budgets',     icon: Wallet,          label: 'Budgets' },
-  { to: '/debts',       icon: CreditCard,      label: 'Debts & EMIs' },
   { to: '/expenses',    icon: Receipt,         label: 'Expenses' },
   { to: '/income',      icon: TrendingUp,      label: 'Income' },
-  { to: '/reports',     icon: FileText,        label: 'Reports' },
   { to: '/savings',     icon: HandCoins,       label: 'Savings' },
-  { to: '/tasks',       icon: CheckSquare,     label: 'Task Planner' },
 ];
 
 interface SidebarProps {

@@ -27,8 +27,6 @@ import { PageLoader } from '../../components/LoadingSpinner';
 import { StatCard } from '../../components/StatCard';
 import { useAuth } from '../../hooks/useAuth';
 import { useDashboard } from '../../hooks/useDashboard';
-import { useEmiAlerts } from '../../hooks/useDebts';
-import { getActiveEmiAlerts } from '../../utils/emiAlerts';
 
 
 const INCOME_TYPE_COLORS: Record<string, string> = {
@@ -50,8 +48,6 @@ export const DashboardPage = () => {
   const { data, isLoading, error } = useDashboard();
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
 
-  const { data: emiAlerts } = useEmiAlerts();
-  const activeAlerts = getActiveEmiAlerts(emiAlerts ?? []);
 
   if (isLoading) return <PageLoader />;
   if (error) return <ErrorMessage message="Failed to load dashboard data." />;
@@ -59,7 +55,6 @@ export const DashboardPage = () => {
 
   const budgetStatuses    = data.budget_statuses ?? [];
   const budgetAlertsCount = data.budget_alerts_count ?? 0;
-  const activeDebts       = data.active_debts ?? [];
   const categoryTrend     = data.category_trend ?? [];
 
   // ── Financial health alerts (admin only) ──────────────────────────────────
@@ -121,49 +116,12 @@ export const DashboardPage = () => {
                   </p>
                   <p className="text-xs text-red-600 mt-0.5">
                     Remaining balance ₹{Number(fh?.remaining_balance).toLocaleString('en-IN')} is below
-                    budget requirements ₹{Number(fh?.remaining_budget).toLocaleString('en-IN')}
-                    {Number(fh?.upcoming_emi_total) > 0
-                      ? ` + upcoming EMIs ₹${Number(fh?.upcoming_emi_total).toLocaleString('en-IN')} (due within 7 days)`
-                      : ''
-                    } (total needed: ₹{Number(fh?.safety_threshold).toLocaleString('en-IN')}).
+                    budget requirements ₹{Number(fh?.remaining_budget).toLocaleString('en-IN')}.
                   </p>
                 </div>
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* ===== EMI Alert Banner ===== */}
-      {activeAlerts.length > 0 && (
-        <div className="space-y-2">
-          {activeAlerts.map(({ alert, status }) => (
-            <div key={alert.id} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl px-4 py-3 ${
-              status === 'due_today'
-                ? 'bg-red-50 border border-red-200'
-                : 'bg-amber-50 border border-amber-200'
-            }`}>
-              <div className="flex items-center gap-3">
-                <span className="text-lg">{status === 'due_today' ? '🚨' : '⏰'}</span>
-                <div>
-                  <p className={`text-sm font-semibold ${status === 'due_today' ? 'text-red-800' : 'text-amber-800'}`}>
-                    {status === 'due_today'
-                      ? `${alert.name} EMI auto-debits TODAY`
-                      : `${alert.name} EMI auto-debits TOMORROW`}
-                  </p>
-                  <p className={`text-xs ${status === 'due_today' ? 'text-red-600' : 'text-amber-600'}`}>
-                    ₹{alert.monthly_emi} — {alert.remaining_emis} EMIs remaining
-                    {status === 'due_tomorrow' && ' — Ensure sufficient balance in your account'}
-                  </p>
-                </div>
-              </div>
-              {status === 'due_today' && (
-                <span className="shrink-0 rounded-lg bg-red-100 px-3 py-1.5 text-xs font-medium text-red-700">
-                  Auto-debit active
-                </span>
-              )}
-            </div>
-          ))}
         </div>
       )}
 
@@ -396,37 +354,6 @@ export const DashboardPage = () => {
                 <span className="font-semibold">{formatCurrency(item.total)}</span>
                 <span className="opacity-60">({item.count})</span>
               </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ===== Active Loans (moved here) ===== */}
-      {activeDebts.length > 0 && (
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Active Loans</h2>
-            <Link to="/debts" className="text-xs text-primary-600 hover:underline">View All</Link>
-          </div>
-          <div className="space-y-3">
-            {activeDebts.map((debt) => (
-              <div key={debt.id} className="flex items-center gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-medium text-gray-800 truncate">{debt.name}</span>
-                    <span className="text-xs text-gray-500 shrink-0 ml-2">{debt.remaining_emis} EMIs left</span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                    <div className="h-full rounded-full bg-primary-500 transition-all duration-500" style={{ width: `${Math.min(debt.completion_percentage, 100)}%` }} />
-                  </div>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="text-xs font-semibold text-primary-700">
-                    ₹{Number(debt.monthly_emi).toLocaleString('en-IN')}
-                    <span className="font-normal text-gray-400">/mo</span>
-                  </p>
-                </div>
-              </div>
             ))}
           </div>
         </div>

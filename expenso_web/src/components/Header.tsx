@@ -3,8 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useDashboard } from '../hooks/useDashboard';
-import { useEmiAlerts } from '../hooks/useDebts';
-import { getActiveEmiAlerts } from '../utils/emiAlerts';
 
 interface HeaderProps {
   title: string;
@@ -24,8 +22,6 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
   const [bellOpen, setBellOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
 
-  const { data: emiAlerts } = useEmiAlerts();
-  const activeAlerts        = getActiveEmiAlerts(emiAlerts ?? []);
 
   // Financial health alerts — only fetched/used for admins (data from cache)
   const { data: dashData }    = useDashboard();
@@ -33,7 +29,7 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
   const incomeAlert           = isRoleAdmin && !!fh?.income_alert;
   const networthAlert         = isRoleAdmin && !!fh?.networth_alert;
   const financialAlertCount   = (incomeAlert ? 1 : 0) + (networthAlert ? 1 : 0);
-  const totalNotifications    = activeAlerts.length + financialAlertCount;
+  const totalNotifications    = financialAlertCount;
 
   const handleLogout = async () => {
     await logout();
@@ -160,57 +156,16 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
                       Net Worth Alert
                     </p>
                     <p className="mt-0.5 text-[11px] text-red-600">
-                      Net worth is below total budget + EMI commitments of ₹{Number(fh?.safety_threshold).toLocaleString('en-IN')}
+                      Net worth is below remaining budget requirements of ₹{Number(fh?.safety_threshold).toLocaleString('en-IN')}
                     </p>
                   </div>
                 </div>
               )}
 
-              {/* EMI alerts */}
-              {activeAlerts.length === 0 && financialAlertCount === 0 ? (
+              {financialAlertCount === 0 && (
                 <div className="px-4 py-6 text-center text-sm text-gray-400">
                   No notifications for today.
                 </div>
-              ) : activeAlerts.length === 0 ? null : (
-                <>
-                  <div className="border-b border-gray-100 bg-gray-50 px-4 py-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">EMI Alerts</p>
-                  </div>
-                <div className="max-h-64 overflow-y-auto divide-y divide-gray-50">
-                  {activeAlerts.map(({ alert, status }) => (
-                    <div
-                      key={alert.id}
-                      className={`flex items-start gap-3 px-4 py-3 ${
-                        status === 'due_today' ? 'bg-red-50' : 'bg-amber-50'
-                      }`}
-                    >
-                      <span className="mt-0.5 text-base shrink-0">
-                        {status === 'due_today' ? '🚨' : '⏰'}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className={`text-xs font-semibold leading-snug ${
-                          status === 'due_today' ? 'text-red-800' : 'text-amber-800'
-                        }`}>
-                          {status === 'due_today'
-                            ? `${alert.name} EMI of ₹${alert.monthly_emi} auto-debits TODAY`
-                            : `${alert.name} EMI of ₹${alert.monthly_emi} auto-debits TOMORROW`}
-                        </p>
-                        <p className={`mt-0.5 text-[11px] ${
-                          status === 'due_today' ? 'text-red-600' : 'text-amber-600'
-                        }`}>
-                          {alert.remaining_emis} EMIs remaining
-                          {status === 'due_tomorrow' && ' — ensure sufficient balance'}
-                        </p>
-                        {status === 'due_today' && (
-                          <p className="mt-1 text-[11px] text-red-500 font-medium">
-                            Auto-debit will record this when dashboard is loaded.
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
               )}
             </div>
           )}

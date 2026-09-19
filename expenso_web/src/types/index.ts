@@ -167,46 +167,6 @@ export interface SavingFilters {
   page?: number;
 }
 
-export interface DebtSummary {
-  id: number;
-  name: string;
-  lender: string | null;
-  monthly_emi: string;
-  total_emis: number;
-  paid_emis: number;
-  remaining_emis: number;
-  remaining_amount: string;
-  completion_percentage: number;
-  start_date: string;
-  notes: string | null;
-  is_active: boolean;
-  emi_debit_day?: number | null;
-  expense_category_id?: number | null;
-  last_emi_recorded_date?: string | null;
-}
-
-export interface DebtFormData {
-  name: string;
-  lender?: string;
-  monthly_emi: number;
-  total_emis: number;
-  paid_emis?: number;
-  start_date: string;
-  notes?: string;
-  is_active?: boolean;
-  emi_debit_day?: number;
-  expense_category_id?: number;
-}
-
-export interface EmiAlert {
-  id: number;
-  name: string;
-  monthly_emi: string;
-  emi_debit_day: number;
-  remaining_emis: number;
-  last_emi_recorded_date: string | null;
-}
-
 export interface BudgetStatus {
   category_id: number;
   category_name: string;
@@ -261,10 +221,8 @@ export interface DashboardData {
   family_month_total: string;
   this_month_income: string;
   net_balance: string;
-  /** Income − (expenses + EMIs debited so far + savings) for the current month. */
+  /** Income − (expenses + savings) for the current month. */
   monthly_balance: string;
-  /** EMI that has actually left the account this month (debit day passed). */
-  month_emi_debited: string;
   all_time_income: string;
   all_time_expenses: string;
   all_time_balance: string;
@@ -280,58 +238,24 @@ export interface DashboardData {
   all_time_savings: string;
   savings_breakdown?:        SavingsBreakdown;
   family_savings_breakdown?: SavingsBreakdown;
-  active_debts: DebtSummary[];
-  total_debt: string;
-  monthly_emi_total: string;
   category_trend: { category_id: number; category_name: string; color: string; data: { month: string; total: number }[] }[];
   family_month_income?:     string;
   family_net_balance?:      string;
-  /** Family equivalent of monthly_balance — income − (expenses + EMIs debited + savings). */
+  /** Family equivalent of monthly_balance — income − (expenses + savings). */
   family_monthly_balance?:   string;
-  family_month_emi_debited?: string;
   family_net_worth?:        string;
   family_month_savings?:    string;
   family_all_time_savings?: string;
-  family_monthly_emi?:      string;
   financial_health?: {
     income_used_pct:    number;
     income_alert:       boolean;
     networth_alert:     boolean;
     remaining_balance:  string;
     remaining_budget:   string;
-    upcoming_emi_total: string;
     safety_threshold:   string;
     family_net_worth:   string;
     total_budget_sum:   string;
   } | null;
-}
-
-export interface ReportFilters {
-  period?: 'daily' | 'weekly' | 'monthly' | 'custom';
-  date_from?: string;
-  date_to?: string;
-  category_id?: number | string;
-}
-
-export interface ReportSummary {
-  total_amount: string;
-  total_count: number;
-  date_from: string;
-  date_to: string;
-  average_per_day: string;
-}
-
-export interface ReportData {
-  summary: ReportSummary;
-  breakdown_by_category: {
-    category_id: number;
-    category_name: string;
-    total: string;
-    count: number;
-    percentage: number;
-  }[];
-  breakdown_by_payment_method: Record<string, { total: string; count: number }>;
-  expenses: Expense[];
 }
 
 export interface AdminAnalytics {
@@ -359,37 +283,6 @@ export interface AdminAnalytics {
   payment_method_breakdown: Record<string, { total: string; count: number }>;
 }
 
-export type TaskPriority = 'low' | 'medium' | 'high';
-export type TaskStatus = 'pending' | 'in_progress' | 'completed';
-
-export interface Task {
-  id: number;
-  user_id: number;
-  title: string;
-  priority: TaskPriority;
-  status: TaskStatus;
-  due_date: string | null;
-  notes: string | null;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface TaskFormData {
-  title: string;
-  priority: TaskPriority;
-  status: TaskStatus;
-  due_date?: string;
-  notes?: string;
-}
-
-export interface TaskFilters {
-  status?: TaskStatus | string;
-  priority?: TaskPriority | string;
-  due_date_from?: string;
-  due_date_to?: string;
-  search?: string;
-  page?: number;
-}
 
 export interface PaginatedResponse<T> {
   data: T[];

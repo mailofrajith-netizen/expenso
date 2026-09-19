@@ -28,8 +28,6 @@ import { SuperAdminFamiliesPage } from './pages/super-admin/SuperAdminFamiliesPa
 import { SuperAdminUsersPage } from './pages/super-admin/SuperAdminUsersPage';
 import { BudgetsPage } from './pages/user/BudgetsPage';
 import { DashboardPage } from './pages/user/DashboardPage';
-import { DebtFormPage } from './pages/user/DebtFormPage';
-import { DebtsPage } from './pages/user/DebtsPage';
 import { ExpenseFormPage } from './pages/user/ExpenseFormPage';
 import { ExpensesPage } from './pages/user/ExpensesPage';
 import { BankImportPage } from './pages/user/BankImportPage';
@@ -38,10 +36,8 @@ import { IncomeFormPage } from './pages/user/IncomeFormPage';
 import { IncomePage } from './pages/user/IncomePage';
 import { ProfilePage } from './pages/user/ProfilePage';
 import { SettingsPage } from './pages/user/SettingsPage';
-import { ReportsPage } from './pages/user/ReportsPage';
 import { SavingFormPage } from './pages/user/SavingFormPage';
 import { SavingsPage } from './pages/user/SavingsPage';
-import { TasksPage } from './pages/user/TasksPage';
 
 const ThemeLoader = () => {
   const { data: settings } = useSettings();
@@ -85,18 +81,13 @@ export default function App() {
             <Route path="/income"             element={<IncomePage />} />
             <Route path="/income/new"         element={<IncomeFormPage />} />
             <Route path="/income/:id/edit"    element={<IncomeFormPage />} />
-            <Route path="/reports"            element={<ReportsPage />} />
             <Route path="/budgets"            element={<BudgetsPage />} />
             <Route path="/savings"            element={<SavingsPage />} />
             <Route path="/savings/new"        element={<SavingFormPage />} />
             <Route path="/savings/:id/edit"   element={<SavingFormPage />} />
-            <Route path="/debts"              element={<DebtsPage />} />
-            <Route path="/debts/new"          element={<DebtFormPage />} />
-            <Route path="/debts/:id/edit"     element={<DebtFormPage />} />
             <Route path="/gpay-import"        element={<GPayImportPage />} />
             <Route path="/bank-import"        element={<BankImportPage />} />
             <Route path="/profile"            element={<ProfilePage />} />
-            <Route path="/tasks"              element={<TasksPage />} />
             <Route path="/settings"           element={<SettingsPage />} />
           </Route>
 

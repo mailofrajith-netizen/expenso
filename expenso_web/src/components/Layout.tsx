@@ -11,11 +11,9 @@ const pageTitles: Record<string, string> = {
   '/income/new':  'Add Income',
   '/savings':     'Savings',
   '/savings/new': 'Add Saving',
-  '/debts':       'Debts & EMIs',
-  '/debts/new':   'Add Debt',
-  '/reports':     'Reports',
   '/budgets':     'Budgets',
-  '/gpay-import': 'Bank Statement Import',
+  '/gpay-import': 'GPay Import',
+  '/bank-import': 'Bank Statement Import',
   '/profile':     'Profile',
   '/settings':    'Theme & Colors',
 };
@@ -25,7 +23,6 @@ const getTitle = (pathname: string): string => {
   if (pathname.includes('/expenses/') && pathname.includes('/edit')) return 'Edit Expense';
   if (pathname.includes('/income/')   && pathname.includes('/edit')) return 'Edit Income';
   if (pathname.includes('/savings/')  && pathname.includes('/edit')) return 'Edit Saving';
-  if (pathname.includes('/debts/')    && pathname.includes('/edit')) return 'Edit Debt';
   return 'Expenso';
 };
 

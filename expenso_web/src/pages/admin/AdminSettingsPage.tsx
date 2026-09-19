@@ -20,7 +20,6 @@ const CARD_FIELDS: { key: keyof AppSettings; label: string }[] = [
   { key: 'card_expenses_color', label: 'Monthly Expenses' },
   { key: 'card_balance_color',  label: 'Monthly Balance' },
   { key: 'card_savings_color',  label: 'Savings' },
-  { key: 'card_emi_color',      label: 'Monthly EMI' },
   { key: 'card_budget_color',   label: 'Monthly Budget' },
 ];
 
