@@ -1,0 +1,180 @@
+name: CLEAR LIVE DATA
+
+# DESTRUCTIVE - one-off maintenance workflow.
+#
+# Empties the RECORD tables in the live database:
+#     expenses, incomes, savings, debts, tasks
+#
+# Everything else is left exactly as it is - users, families, categories,
+# saving_categories, app_settings, user_category_budgets, auth tokens and
+# sessions. Nobody is logged out; the app simply comes up empty.
+#
+# The wipe list is deliberately EXPLICIT rather than "everything except ...",
+# so a table added later is never cleared by surprise.
+#
+# This contradicts the runbook's golden rule ("the live database is only ever
+# migrated - never wiped"). It exists because it was explicitly asked for.
+# DELETE THIS FILE once the clear-out is done.
+#
+# Manual dispatch only - it is NOT wired to `push`, so merging it changes
+# nothing on its own. Actions > "CLEAR LIVE DATA" > Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type exactly: REMOVE ALL DATA'
+        required: true
+        default: ''
+      include_budgets:
+        description: 'Also clear per-category budget limits (user_category_budgets)'
+        type: boolean
+        default: false
+      skip_backup:
+        description: 'Skip the mysqldump backup (NOT recommended)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-live      # never run while a deploy is mid-flight
+  cancel-in-progress: false
+
+jobs:
+  clear:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the confirmation phrase
+        run: |
+          if [ "${{ github.event.inputs.confirm }}" != "REMOVE ALL DATA" ]; then
+            echo "Confirmation phrase did not match. Nothing was touched."
+            exit 1
+          fi
+          echo "Confirmed. Clearing records from the LIVE database."
+
+      - name: Back up, then clear the record tables
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          SKIP_BACKUP: ${{ github.event.inputs.skip_backup }}
+          INCLUDE_BUDGETS: ${{ github.event.inputs.include_budgets }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          envs: SKIP_BACKUP,INCLUDE_BUDGETS
+          script: |
+            set -e
+            cd "${{ secrets.API_PATH }}"
+
+            [ -f .env ] || { echo "FATAL: .env missing at ${{ secrets.API_PATH }}"; exit 1; }
+
+            # Credentials come from the server's own .env - nothing about the
+            # database is stored in GitHub. The password may contain '=', so
+            # keep everything after the first one.
+            env_val() {
+              grep -E "^$1=" .env | tail -1 | cut -d= -f2- \
+                | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+            }
+            DB_HOST=$(env_val DB_HOST); DB_HOST=${DB_HOST:-127.0.0.1}
+            DB_PORT=$(env_val DB_PORT); DB_PORT=${DB_PORT:-3306}
+            DB_NAME=$(env_val DB_DATABASE)
+            DB_USER=$(env_val DB_USERNAME)
+            DB_PASS=$(env_val DB_PASSWORD)
+            [ -n "$DB_NAME" ] || { echo "FATAL: DB_DATABASE not found in .env"; exit 1; }
+            echo "Target database: $DB_NAME on $DB_HOST:$DB_PORT"
+
+            command -v mysql >/dev/null 2>&1 || { echo "FATAL: mysql client not on PATH"; exit 1; }
+            MYSQL="mysql --default-character-set=utf8mb4 -h$DB_HOST -P$DB_PORT -u$DB_USER -p$DB_PASS $DB_NAME"
+
+            TARGETS="expenses incomes savings debts tasks"
+            if [ "$INCLUDE_BUDGETS" = "true" ]; then
+              TARGETS="$TARGETS user_category_budgets"
+            fi
+            echo "Will clear: $TARGETS"
+
+            echo "--- counts BEFORE ---"
+            for t in $TARGETS; do
+              echo "  $t = $($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;")"
+            done
+            echo "--- kept untouched ---"
+            for t in users families categories saving_categories app_settings; do
+              echo "  $t = $($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;")"
+            done
+
+            # ---- Backup ----
+            if [ "$SKIP_BACKUP" = "true" ]; then
+              echo "!! Backup skipped by request - this clear-out is unrecoverable."
+            else
+              command -v mysqldump >/dev/null 2>&1 || { echo "FATAL: mysqldump not on PATH"; exit 1; }
+              BACKUP_DIR="$HOME/expenso-backups"
+              mkdir -p "$BACKUP_DIR"
+              BACKUP="$BACKUP_DIR/${DB_NAME}-preclear-$(date +%Y%m%d-%H%M%S).sql.gz"
+              # Whole database, not just the cleared tables - a restore wants the
+              # users and categories the records point at.
+              # --no-tablespaces: shared hosting rarely grants the PROCESS privilege.
+              mysqldump --default-character-set=utf8mb4 --single-transaction --quick \
+                        --no-tablespaces -h$DB_HOST -P$DB_PORT -u$DB_USER -p$DB_PASS \
+                        "$DB_NAME" | gzip -9 > "$BACKUP"
+              # A truncated or empty dump is worse than no dump - refuse to go on.
+              [ -s "$BACKUP" ] || { echo "FATAL: backup is empty. Not clearing."; exit 1; }
+              gzip -t "$BACKUP" || { echo "FATAL: backup failed its integrity check. Not clearing."; exit 1; }
+              if ! zcat "$BACKUP" | tail -5 | grep -q "Dump completed"; then
+                echo "FATAL: dump has no completion marker - it is partial. Not clearing."
+                exit 1
+              fi
+              echo "Backup OK: $BACKUP ($(du -h "$BACKUP" | cut -f1))"
+            fi
+
+            # ---- Clear ----
+            # FK checks off so TRUNCATE is allowed even where a table is the
+            # target of a foreign key; it also resets AUTO_INCREMENT, which
+            # DELETE would not. Soft-deleted rows go too.
+            {
+              echo "SET FOREIGN_KEY_CHECKS=0;"
+              # single-quoted format string keeps the backticks literal
+              for t in $TARGETS; do printf 'TRUNCATE TABLE `%s`;\n' "$t"; done
+              echo "SET FOREIGN_KEY_CHECKS=1;"
+            } > /tmp/expenso-clear.sql
+            $MYSQL < /tmp/expenso-clear.sql
+            rm -f /tmp/expenso-clear.sql
+
+            # ---- Verify ----
+            # A real COUNT, not information_schema.table_rows, which is only an
+            # estimate on InnoDB.
+            echo "--- counts AFTER ---"
+            leftover=0
+            for t in $TARGETS; do
+              n=$($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;")
+              echo "  $t = $n"
+              [ "$n" = "0" ] || leftover=1
+            done
+            [ "$leftover" = "0" ] || { echo "FATAL: some tables still hold rows."; exit 1; }
+
+            echo "--- still present ---"
+            for t in users families categories saving_categories app_settings; do
+              echo "  $t = $($MYSQL -N -B -e "SELECT COUNT(*) FROM \`$t\`;")"
+            done
+
+            PHP_BIN=""
+            for c in php php8.4 php8.3 php8.2; do
+              if command -v "$c" >/dev/null 2>&1; then
+                v=$("$c" -r "echo PHP_MAJOR_VERSION * 10 + PHP_MINOR_VERSION;" 2>/dev/null || echo 0)
+                if [ "${v:-0}" -ge 82 ] 2>/dev/null; then PHP_BIN="$c"; break; fi
+              fi
+            done
+            if [ -n "$PHP_BIN" ]; then
+              $PHP_BIN artisan cache:clear || true
+            fi
+
+            echo "Records cleared. Accounts, categories and settings are untouched."
+
+      - name: Smoke test
+        if: always()
+        run: |
+          for url in https://api.clodexit.com/ https://clodexit.com/; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || echo 000)
+            echo "  $url -> HTTP $code"
+            if [ "$code" = "000" ] || [ "$code" -ge 500 ]; then
+              echo "  ** site unhealthy after the clear-out **"; exit 1
+            fi
+          done

@@ -189,3 +189,22 @@ php artisan config:clear && php artisan route:clear && php artisan view:clear &&
   above, so this is handled automatically.
 - **`config:cache` is deliberately not run.** Clearing only (rather than caching)
   keeps `.env` changes on the server picked up immediately without a redeploy.
+
+---
+
+## One-off: clearing the live records
+
+`.github/workflows/clear-live-data.yml` ("CLEAR LIVE DATA") empties the record
+tables — `expenses`, `incomes`, `savings`, `debts`, `tasks`, and optionally
+`user_category_budgets`. Accounts, families, categories, saving categories,
+app settings, tokens and sessions are left alone, so nobody is logged out.
+
+This is a deliberate exception to the golden rule at the top of this file. It is
+**manual dispatch only** and asks for the phrase `REMOVE ALL DATA`, so a push can
+never fire it. It takes a full `mysqldump` to `~/expenso-backups/` first and
+aborts if that dump is empty, corrupt, or missing its completion marker.
+
+To restore: `zcat ~/expenso-backups/<file>.sql.gz | mysql -u<user> -p <db>`.
+
+**Delete the workflow file once the clear-out is done** — it should not sit in
+`main` as a standing button.
