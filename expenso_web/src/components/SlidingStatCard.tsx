@@ -1,9 +1,15 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const CARD_SHADOW = '0 4px 12px rgba(0, 0, 0, 0.08)';
+
+/** How far a finger must travel before it counts as a swipe rather than a tap. */
+const SWIPE_THRESHOLD_PX = 40;
+
+/** Past this many slides the dots stop being readable and become a counter. */
+const MAX_DOTS = 8;
 
 export type SlidingView = {
   label:     string;
@@ -11,7 +17,8 @@ export type SlidingView = {
   subtitle?: string;
   /** Card background while this view is active — usually a CSS var with fallback. */
   color:     string;
-  icon:      LucideIcon;
+  /** A Lucide icon, or an emoji string when the data carries its own (saving categories). */
+  icon:      LucideIcon | string;
   /** Where the icon button navigates. */
   href?:     string;
 };
@@ -30,10 +37,10 @@ interface SlidingStatCardProps {
 /**
  * A stat card that slides between several figures.
  *
- * Chevrons either side of a clickable dot per view sit along the bottom, so any
- * view is one tap away rather than several. The card takes on the active view's
- * colour, which is what makes it read as several cards in one slot rather than
- * one card with a changing number.
+ * Swipe horizontally, or use the chevrons and the dot per view along the
+ * bottom, so any view is one tap away rather than several. The card takes on
+ * the active view's colour, which is what makes it read as several cards in
+ * one slot rather than one card with a changing number.
  *
  * With a single view the switcher is hidden and it renders as a plain stat card.
  */
@@ -42,13 +49,39 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
   const [index, setIndex] = useState(0);
 
   // Guard against the view count shrinking (e.g. an admin's family slide going
-  // away) while a later index is selected.
+  // away, or a saving category losing its last entry) while a later index is
+  // selected.
   const safeIndex = Math.min(index, views.length - 1);
   const view      = views[safeIndex];
-  const Icon      = view.icon;
 
   const step = (dir: 1 | -1) =>
     setIndex((i) => (Math.min(i, views.length - 1) + dir + views.length) % views.length);
+
+  // ── swipe ──────────────────────────────────────────────────────────────────
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || views.length < 2) return;
+
+    const t  = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+
+    // A mostly-vertical drag is the page being scrolled, not the card being
+    // swiped — leave it alone.
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) < Math.abs(dy)) return;
+
+    step(dx < 0 ? 1 : -1);
+  };
+
+  const Icon = typeof view.icon === 'string' ? null : view.icon;
 
   // min-h rather than a hard h: the height is fixed in practice, since no slide
   // is taller than this, but a subtitle that wraps on a narrow screen can still
@@ -57,11 +90,14 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
   return (
     <div
       className="rounded-xl p-6 flex flex-col h-full min-h-[200px] transition-colors duration-300"
-      style={{ background: view.color, boxShadow: CARD_SHADOW }}
+      // pan-y keeps vertical scrolling with the page; the horizontal axis is ours.
+      style={{ background: view.color, boxShadow: CARD_SHADOW, touchAction: 'pan-y' }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-white/75">{title ?? view.label}</p>
+          <p className="text-sm font-medium text-white/75 truncate">{title ?? view.label}</p>
 
           <p className="mt-1 text-2xl font-bold text-white">{view.value}</p>
 
@@ -76,7 +112,9 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
           }`}
           title={view.href ? `Go to ${view.label}` : undefined}
         >
-          <Icon className="h-6 w-6 text-white" />
+          {Icon
+            ? <Icon className="h-6 w-6 text-white" />
+            : <span className="text-2xl leading-none" aria-hidden="true">{view.icon as string}</span>}
         </div>
       </div>
 
@@ -91,22 +129,30 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <div className="flex items-center gap-1.5">
-              {views.map((v, i) => (
-                <button
-                  key={v.label}
-                  onClick={() => setIndex(i)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i === safeIndex
-                      ? 'w-6 bg-white'
-                      : 'w-1.5 bg-white/40 hover:bg-white/70 hover:scale-125'
-                  }`}
-                  title={v.label}
-                  aria-label={v.label}
-                  aria-current={i === safeIndex}
-                />
-              ))}
-            </div>
+            {views.length <= MAX_DOTS ? (
+              <div className="flex items-center gap-1.5">
+                {views.map((v, i) => (
+                  <button
+                    key={`${v.label}-${i}`}
+                    onClick={() => setIndex(i)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      i === safeIndex
+                        ? 'w-6 bg-white'
+                        : 'w-1.5 bg-white/40 hover:bg-white/70 hover:scale-125'
+                    }`}
+                    title={v.label}
+                    aria-label={v.label}
+                    aria-current={i === safeIndex}
+                  />
+                ))}
+              </div>
+            ) : (
+              // Enough categories that a row of dots would be a smear. A count
+              // still says where you are and how much further there is to go.
+              <span className="text-xs font-medium tabular-nums text-white/80">
+                {safeIndex + 1} / {views.length}
+              </span>
+            )}
 
             <button
               onClick={() => step(1)}

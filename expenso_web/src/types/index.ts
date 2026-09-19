@@ -198,7 +198,14 @@ export interface BudgetAlert {
   period: string;
 }
 
+/** One saving category that holds savings, as a slide on the dashboard card. */
 export interface SavingsGroupTotals {
+  /** Lowercased category name — stable enough to key a list by. */
+  key:     string;
+  /** The category name as it is shown. */
+  label:   string;
+  /** The category's emoji. */
+  icon:    string;
   /** Contributed this month. */
   monthly: string;
   /** All-time invested — recurring entries counted amount × months active. */
@@ -206,13 +213,11 @@ export interface SavingsGroupTotals {
   count:   number;
 }
 
-/** Savings grouped for the dashboard card. SIP folds in mutual funds. */
-export interface SavingsBreakdown {
-  sip:       SavingsGroupTotals;
-  rd:        SavingsGroupTotals;
-  fd:        SavingsGroupTotals;
-  insurance: SavingsGroupTotals;
-}
+/**
+ * Savings grouped for the dashboard card: one entry per category that has
+ * entries, biggest first. Categories with nothing recorded are not sent.
+ */
+export type SavingsBreakdown = SavingsGroupTotals[];
 
 export interface DashboardData {
   today_total: string;

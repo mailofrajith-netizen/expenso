@@ -1,7 +1,5 @@
-import { Landmark, LineChart, Repeat, ShieldCheck } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { PiggyBank } from 'lucide-react';
 import { useDashboard } from '../hooks/useDashboard';
-import type { SavingsBreakdown, SavingsGroupTotals } from '../types';
 import { SlidingStatCard } from './SlidingStatCard';
 import type { SlidingView } from './SlidingStatCard';
 
@@ -10,51 +8,55 @@ const formatCurrency = (value: number | string) =>
 
 const SAVINGS_COLOR = 'var(--card-savings-color, #008000)';
 
-const GROUPS: { key: keyof SavingsBreakdown; label: string; icon: LucideIcon }[] = [
-  { key: 'sip',       label: 'SIPs',       icon: LineChart },
-  { key: 'rd',        label: 'RDs',        icon: Repeat },
-  { key: 'fd',        label: 'FDs',        icon: Landmark },
-  { key: 'insurance', label: 'Insurances', icon: ShieldCheck },
-];
-
-const EMPTY: SavingsGroupTotals = { monthly: '0.00', total: '0.00', count: 0 };
-
 interface MonthlySavingsCardProps {
   /** 'family' uses the whole family's figures; the section heading says so. */
   scope?: 'user' | 'family';
 }
 
 /**
- * Savings card that slides through SIPs, RDs, FDs and Insurances.
+ * Savings card, one slide per saving category that actually holds savings.
+ *
+ * The categories are whatever has been recorded against — including any the
+ * family added themselves — so nothing here is hard-coded and an unused
+ * category never takes up a slide. The server sends them largest first.
  *
  * The headline figure is all-time invested, since that is the number that
  * matters for a holding; the month's contribution is the subtitle.
- *
- * Grouping happens server-side, matching on either the saving category or the
- * type — the two entry paths in this app populate different columns. See
- * DashboardService::SAVINGS_GROUPS.
  */
 export const MonthlySavingsCard = ({ scope = 'user' }: MonthlySavingsCardProps) => {
   const { data } = useDashboard();
   if (!data) return null;
 
   const family    = scope === 'family';
-  const breakdown = (family ? data.family_savings_breakdown : data.savings_breakdown) ?? null;
+  const breakdown = (family ? data.family_savings_breakdown : data.savings_breakdown) ?? [];
 
-  const views: SlidingView[] = GROUPS.map(({ key, label, icon }) => {
-    const g       = breakdown?.[key] ?? EMPTY;
-    const monthly = Number(g.monthly);
+  // Nothing saved yet — one slide saying so beats an empty card.
+  if (breakdown.length === 0) {
+    return (
+      <SlidingStatCard
+        views={[{
+          label:    'Savings',
+          value:    formatCurrency(0),
+          subtitle: 'Nothing recorded yet',
+          color:    SAVINGS_COLOR,
+          icon:     PiggyBank,
+          href:     '/savings',
+        }]}
+      />
+    );
+  }
+
+  const views: SlidingView[] = breakdown.map((group) => {
+    const monthly = Number(group.monthly);
 
     return {
-      label,
-      value: formatCurrency(g.total),
-      subtitle: g.count === 0
-        ? 'Nothing recorded yet'
-        : monthly > 0
-        ? `${formatCurrency(monthly)} this month · ${g.count} entr${g.count === 1 ? 'y' : 'ies'}`
-        : `${g.count} entr${g.count === 1 ? 'y' : 'ies'} · nothing this month`,
+      label:    group.label,
+      value:    formatCurrency(group.total),
+      subtitle: monthly > 0
+        ? `${formatCurrency(monthly)} this month · ${group.count} entr${group.count === 1 ? 'y' : 'ies'}`
+        : `${group.count} entr${group.count === 1 ? 'y' : 'ies'} · nothing this month`,
       color: SAVINGS_COLOR,
-      icon,
+      icon:  group.icon || PiggyBank,
       href:  '/savings',
     };
   });

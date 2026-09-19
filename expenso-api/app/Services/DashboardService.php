@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Saving;
+use App\Models\SavingCategory;
 use App\Models\User;
 use Carbon\Carbon;
 
@@ -13,44 +14,44 @@ class DashboardService
     public function __construct(private BudgetService $budgetService) {}
 
     /**
-     * Groups behind the dashboard Savings card, in slide order.
+     * The saving category a bare `type` belongs to.
      *
-     * Matched on EITHER the saving category name OR the type, because the two
-     * entry paths populate different columns:
+     * The two entry paths populate different columns:
      *   - regular savings  → saving_category_id set, type left at 'other'
      *     (SavingController::store does `type => $request->type ?? 'other'` and
      *      the web form only ever sends a category)
      *   - lumpsum savings  → type set, saving_category_id forced to null
-     * Matching one column alone would miss half the data.
      *
-     * SIPs fold in mutual funds: a SIP *is* a way of buying them, and every
-     * existing row predates the `sip` type, so excluding them would show ₹0 for
-     * someone who has been recording SIPs all along.
+     * Without this map a lumpsum FD and an FD filed under the Fixed Deposit
+     * category would appear as two separate slides for the same thing. Names
+     * match the defaults in SavingCategorySeeder.
      */
-    private const SAVINGS_GROUPS = [
-        'sip'       => [
-            'types'      => ['sip', 'mutual_fund'],
-            'categories' => ['sip', 'mutual fund'],
-        ],
-        'rd'        => [
-            'types'      => ['rd'],
-            'categories' => ['recurring deposit'],
-        ],
-        'fd'        => [
-            'types'      => ['fd'],
-            'categories' => ['fixed deposit'],
-        ],
-        'insurance' => [
-            'types'      => ['insurance'],
-            'categories' => ['insurance'],
-        ],
+    private const TYPE_TO_CATEGORY = [
+        'fd'              => 'Fixed Deposit',
+        'rd'              => 'Recurring Deposit',
+        'savings_account' => 'Savings Account',
+        'ppf'             => 'PPF',
+        'mutual_fund'     => 'Mutual Fund',
+        'gold_etf'        => 'Gold',
+        'stocks'          => 'Stocks',
+        'sip'             => 'SIP',
+        'insurance'       => 'Insurance',
+        'other'           => 'Other',
     ];
 
+    /** Saving categories keyed by lowercased name, loaded once per request. */
+    private ?\Illuminate\Support\Collection $savingCategoryLookup = null;
+
     /**
-     * Per-group savings totals for the sliding Savings card.
+     * Per-category savings totals for the sliding Savings card.
      *
-     * For each group: what has gone in this month, the all-time total invested,
-     * and how many entries make it up.
+     * One entry per saving category that actually holds savings — nothing is
+     * returned for a category nobody has used, and no category is hard-coded,
+     * so a family's own categories appear here the moment they record against
+     * one.
+     *
+     * For each: what has gone in this month, the all-time total invested, and
+     * how many entries make it up.
      *
      * Unlike the headline savings figures this DOES include lumpsum entries — an
      * FD is normally a single lumpsum, so a card that excluded them would report
@@ -58,60 +59,95 @@ class DashboardService
      *
      * Recurring entries are worth amount × months active, matching how all-time
      * savings is calculated elsewhere in this service.
+     *
+     * Biggest holding first: on a card you swipe through, the largest is the
+     * one worth seeing without swiping at all.
      */
     private function savingsBreakdown(\Illuminate\Support\Collection $savings, Carbon $now): array
     {
-        $monthStart  = $now->copy()->startOfMonth();
-        $monthEnd    = $now->copy()->endOfMonth();
+        $monthStart   = $now->copy()->startOfMonth();
+        $monthEnd     = $now->copy()->endOfMonth();
         $currentMonth = $now->copy()->startOfMonth();
 
-        $out = [];
+        $groups = [];
 
-        foreach (self::SAVINGS_GROUPS as $key => $match) {
-            $rows = $savings->filter(function ($s) use ($match) {
-                if (in_array($this->savingTypeValue($s), $match['types'], true)) {
-                    return true;
-                }
-                $category = $s->savingCategory?->name;
+        foreach ($savings as $s) {
+            // The category when the entry has one; otherwise the category its
+            // type belongs to, so a lumpsum lands beside its own kind.
+            $label = $s->savingCategory?->name
+                ?? (self::TYPE_TO_CATEGORY[$this->savingTypeValue($s)] ?? 'Other');
+            $label = trim((string) $label);
+            if ($label === '') {
+                $label = 'Other';
+            }
+            // Keyed by name rather than id so the two entry paths meet in one
+            // slide, and so a family category never collides with another's.
+            $key = mb_strtolower($label);
 
-                return $category !== null
-                    && in_array(strtolower(trim($category)), $match['categories'], true);
-            });
-            $monthly = 0.0;
-            $total   = 0.0;
-
-            foreach ($rows as $s) {
-                $amount     = (float) $s->amount;
-                $isLumpsum  = (bool) ($s->is_lumpsum ?? false);
-                $isRecurring = (bool) ($s->is_recurring ?? false);
-                $datedThisMonth = $s->date->betweenIncluded($monthStart, $monthEnd);
-                $dayReached = (int) $s->date->format('d') <= $now->day;
-
-                if ($isRecurring && ! $isLumpsum) {
-                    // Contributes every month from its start date onwards.
-                    if ($s->date->lte($now) && $dayReached) {
-                        $monthly += $amount;
-                    }
-                    $monthsElapsed = (int) $s->date->copy()->startOfMonth()->diffInMonths($currentMonth);
-                    $monthsCount   = $dayReached ? $monthsElapsed + 1 : $monthsElapsed;
-                    $total        += $amount * max(0, $monthsCount);
-                } else {
-                    // One-off (including lumpsum): counts once, in its own month.
-                    if ($datedThisMonth) {
-                        $monthly += $amount;
-                    }
-                    $total += $amount;
-                }
+            if (! isset($groups[$key])) {
+                $groups[$key] = [
+                    'key'     => $key,
+                    'label'   => $label,
+                    'icon'    => $this->savingCategoryIcon($key),
+                    'monthly' => 0.0,
+                    'total'   => 0.0,
+                    'count'   => 0,
+                ];
             }
 
-            $out[$key] = [
-                'monthly' => number_format($monthly, 2, '.', ''),
-                'total'   => number_format($total, 2, '.', ''),
-                'count'   => $rows->count(),
-            ];
+            $amount         = (float) $s->amount;
+            $isLumpsum      = (bool) ($s->is_lumpsum ?? false);
+            $isRecurring    = (bool) ($s->is_recurring ?? false);
+            $datedThisMonth = $s->date->betweenIncluded($monthStart, $monthEnd);
+            $dayReached     = (int) $s->date->format('d') <= $now->day;
+
+            if ($isRecurring && ! $isLumpsum) {
+                // Contributes every month from its start date onwards.
+                if ($s->date->lte($now) && $dayReached) {
+                    $groups[$key]['monthly'] += $amount;
+                }
+                $monthsElapsed = (int) $s->date->copy()->startOfMonth()->diffInMonths($currentMonth);
+                $monthsCount   = $dayReached ? $monthsElapsed + 1 : $monthsElapsed;
+                $groups[$key]['total'] += $amount * max(0, $monthsCount);
+            } else {
+                // One-off (including lumpsum): counts once, in its own month.
+                if ($datedThisMonth) {
+                    $groups[$key]['monthly'] += $amount;
+                }
+                $groups[$key]['total'] += $amount;
+            }
+
+            $groups[$key]['count']++;
         }
 
-        return $out;
+        $groups = array_values($groups);
+
+        usort($groups, function (array $a, array $b) {
+            return $b['total'] <=> $a['total'] ?: strcmp($a['label'], $b['label']);
+        });
+
+        return array_map(fn (array $g) => [
+            'key'     => $g['key'],
+            'label'   => $g['label'],
+            'icon'    => $g['icon'],
+            'monthly' => number_format($g['monthly'], 2, '.', ''),
+            'total'   => number_format($g['total'], 2, '.', ''),
+            'count'   => $g['count'],
+        ], $groups);
+    }
+
+    /**
+     * The emoji a saving category carries, so each slide is recognisable at a
+     * glance. Falls back to a generic one for a type with no matching category.
+     */
+    private function savingCategoryIcon(string $lowercasedName): string
+    {
+        if ($this->savingCategoryLookup === null) {
+            $this->savingCategoryLookup = SavingCategory::all()
+                ->keyBy(fn ($c) => mb_strtolower(trim($c->name)));
+        }
+
+        return $this->savingCategoryLookup->get($lowercasedName)?->icon ?: '💰';
     }
 
     /** The enum cast means type may be a SavingType or a raw string. */
