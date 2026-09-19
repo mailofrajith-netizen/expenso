@@ -1,8 +1,10 @@
-import { AlertTriangle, Bell, LogOut, Menu, Settings, Shield, User, UserCircle2 } from 'lucide-react';
+import { AlertTriangle, Bell, CalendarDays, LogOut, Menu, Settings, Shield, User, UserCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useDashboard } from '../hooks/useDashboard';
+import { useEventAlerts } from '../hooks/useCalendar';
+import { notifyDueEvents } from '../utils/eventNotifications';
 
 interface HeaderProps {
   title: string;
@@ -29,7 +31,19 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
   const incomeAlert           = isRoleAdmin && !!fh?.income_alert;
   const networthAlert         = isRoleAdmin && !!fh?.networth_alert;
   const financialAlertCount   = (incomeAlert ? 1 : 0) + (networthAlert ? 1 : 0);
-  const totalNotifications    = financialAlertCount;
+
+  // Calendar events due today or tomorrow. The bell is the half of this that
+  // always works; the popup below only can while a tab is open.
+  const { data: eventAlerts } = useEventAlerts();
+  const events                = eventAlerts ?? [];
+  const totalNotifications    = financialAlertCount + events.length;
+
+  // Raise a desktop notification for anything due today, once per event per
+  // device. Runs here rather than on the Calendar page so it fires wherever
+  // the user happens to be in the app.
+  useEffect(() => {
+    if (events.length > 0) notifyDueEvents(events);
+  }, [events]);
 
   const handleLogout = async () => {
     await logout();
@@ -162,7 +176,40 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
                 </div>
               )}
 
-              {financialAlertCount === 0 && (
+              {/* Calendar events */}
+              {events.length > 0 && (
+                <>
+                  <div className="border-b border-gray-100 bg-gray-50 px-4 py-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                      Calendar
+                    </p>
+                  </div>
+                  <div className="max-h-64 divide-y divide-gray-50 overflow-y-auto">
+                    {events.map((event) => (
+                      <button
+                        key={event.id}
+                        type="button"
+                        onClick={() => { setBellOpen(false); navigate('/calendar'); }}
+                        className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 ${
+                          event.status === 'today' ? 'bg-primary-50/60' : ''
+                        }`}
+                      >
+                        <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold leading-snug text-gray-800">
+                            {event.description}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-gray-500">
+                            {event.status === 'today' ? 'Today' : 'Tomorrow'}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {totalNotifications === 0 && (
                 <div className="px-4 py-6 text-center text-sm text-gray-400">
                   No notifications for today.
                 </div>

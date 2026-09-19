@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\AdminTransferController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BankImportController;
 use App\Http\Controllers\Api\V1\BudgetController;
+use App\Http\Controllers\Api\V1\CalendarEventController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\ExpenseController;
@@ -69,6 +70,12 @@ Route::prefix('v1')->group(function () {
             Route::apiResource('savings', SavingController::class);
 
             Route::get('dashboard', [DashboardController::class, 'index']);
+
+            // Calendar. `alerts` is declared before the resource so it is not
+            // swallowed by events/{id}.
+            Route::get('calendar-events/alerts', [CalendarEventController::class, 'alerts']);
+            Route::apiResource('calendar-events', CalendarEventController::class)
+                ->only(['index', 'store', 'update', 'destroy']);
 
             // Bank statement import — the PDF is parsed in the browser; these
             // endpoints only track which statement lines were already handled.

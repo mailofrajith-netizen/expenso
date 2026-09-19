@@ -27,6 +27,7 @@ import { SuperAdminDashboardPage } from './pages/super-admin/SuperAdminDashboard
 import { SuperAdminFamiliesPage } from './pages/super-admin/SuperAdminFamiliesPage';
 import { SuperAdminUsersPage } from './pages/super-admin/SuperAdminUsersPage';
 import { BudgetsPage } from './pages/user/BudgetsPage';
+import { CalendarPage } from './pages/user/CalendarPage';
 import { DashboardPage } from './pages/user/DashboardPage';
 import { ExpenseFormPage } from './pages/user/ExpenseFormPage';
 import { ExpensesPage } from './pages/user/ExpensesPage';
@@ -82,6 +83,7 @@ export default function App() {
             <Route path="/income/new"         element={<IncomeFormPage />} />
             <Route path="/income/:id/edit"    element={<IncomeFormPage />} />
             <Route path="/budgets"            element={<BudgetsPage />} />
+            <Route path="/calendar"           element={<CalendarPage />} />
             <Route path="/savings"            element={<SavingsPage />} />
             <Route path="/savings/new"        element={<SavingFormPage />} />
             <Route path="/savings/:id/edit"   element={<SavingFormPage />} />

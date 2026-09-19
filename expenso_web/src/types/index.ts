@@ -348,3 +348,26 @@ export interface AppSettings {
   card_emi_color:      string;
   card_budget_color:   string;
 }
+
+// ── Calendar ─────────────────────────────────────────────────────────────────
+
+export interface CalendarEvent {
+  id:          number;
+  /** YYYY-MM-DD. */
+  event_date:  string;
+  description: string;
+  created_at?: string;
+}
+
+export interface CalendarEventFormData {
+  event_date:  string;
+  description: string;
+}
+
+/** An event whose date has arrived — 'today', or 'tomorrow' for a heads-up. */
+export interface CalendarEventAlert {
+  id:          number;
+  event_date:  string;
+  description: string;
+  status:      'today' | 'tomorrow';
+}
