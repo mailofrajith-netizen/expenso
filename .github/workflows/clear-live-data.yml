@@ -3,7 +3,7 @@ name: CLEAR LIVE DATA
 # DESTRUCTIVE - kept deliberately as a standing maintenance tool.
 #
 # Empties the RECORD tables in the live database:
-#     expenses, incomes, savings, debts, tasks
+#     expenses, incomes, savings, debts, tasks, bank_transactions, calendar_events
 #
 # Everything else is left exactly as it is - users, families, categories,
 # saving_categories, app_settings, user_category_budgets, auth tokens and
@@ -176,7 +176,7 @@ jobs:
               done
             }
 
-            TARGETS="expenses incomes savings debts tasks"
+            TARGETS="expenses incomes savings debts tasks bank_transactions calendar_events"
             if [ "$INCLUDE_BUDGETS" = "true" ]; then
               TARGETS="$TARGETS user_category_budgets"
             fi
