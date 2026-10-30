@@ -1,6 +1,7 @@
 import { BarChart2, ChevronDown, HandCoins, Layers, LayoutDashboard, Palette, Receipt, Tag, TrendingUp, UserCheck, Users, Wallet, X } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { InstallAppButton, sidebarActionStyle } from './InstallAppButton';
 
 const CATEGORY_SUBS = [
   { to: '/admin/categories',        icon: Tag,       label: 'Expense Categories' },
@@ -67,7 +68,7 @@ export const AdminSidebar = ({ isOpen = false, onClose }: AdminSidebarProps) => 
             onClick={onClose}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium transition-colors ${
-                isActive ? 'bg-white/25 text-white' : 'text-white/70 hover:bg-white/15 hover:text-white'
+                isActive ? 'sidebar-nav-active bg-white/25 text-white' : 'text-white/70 hover:bg-white/15 hover:text-white'
               }`
             }
           >
@@ -80,7 +81,7 @@ export const AdminSidebar = ({ isOpen = false, onClose }: AdminSidebarProps) => 
             <button
               onClick={() => setCatOpen((v) => !v)}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-[15px] font-medium transition-colors ${
-                categoryActive ? 'bg-white/25 text-white' : 'text-white/70 hover:bg-white/15 hover:text-white'
+                categoryActive ? 'sidebar-nav-active bg-white/25 text-white' : 'text-white/70 hover:bg-white/15 hover:text-white'
               }`}
             >
               <span className="flex items-center gap-3">
@@ -100,7 +101,7 @@ export const AdminSidebar = ({ isOpen = false, onClose }: AdminSidebarProps) => 
                     onClick={onClose}
                     className={({ isActive }) =>
                       `flex items-center gap-2.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${
-                        isActive ? 'bg-white/25 text-white' : 'text-white/60 hover:bg-white/15 hover:text-white'
+                        isActive ? 'sidebar-nav-active bg-white/25 text-white' : 'text-white/60 hover:bg-white/15 hover:text-white'
                       }`
                     }
                   >
@@ -120,7 +121,7 @@ export const AdminSidebar = ({ isOpen = false, onClose }: AdminSidebarProps) => 
               onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium transition-colors ${
-                  isActive ? 'bg-white/25 text-white' : 'text-white/70 hover:bg-white/15 hover:text-white'
+                  isActive ? 'sidebar-nav-active bg-white/25 text-white' : 'text-white/70 hover:bg-white/15 hover:text-white'
                 }`
               }
             >
@@ -130,22 +131,19 @@ export const AdminSidebar = ({ isOpen = false, onClose }: AdminSidebarProps) => 
           ))}
         </nav>
 
+        <InstallAppButton />
+
         {/* Theme & Colors — separate glazing module */}
         <div className="px-3 pb-2">
           <NavLink
             to="/admin/settings"
             onClick={onClose}
             className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-xl px-4 py-3 text-[13px] font-semibold transition-all ${
+              `sidebar-action flex items-center gap-2.5 rounded-xl px-4 py-3 text-[13px] font-semibold transition-all ${
                 isActive ? 'text-white' : 'text-white/85 hover:text-white'
               }`
             }
-            style={{
-              background: 'linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 100%)',
-              border: '1px solid rgba(255,255,255,0.28)',
-              backdropFilter: 'blur(10px)',
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 6px rgba(0,0,0,0.15)',
-            }}
+            style={sidebarActionStyle}
           >
             <Palette className="h-4 w-4" />
             Theme &amp; Colors

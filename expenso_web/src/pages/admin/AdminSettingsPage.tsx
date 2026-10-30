@@ -1,3 +1,4 @@
+import { AppearanceToggle } from '../../components/AppearanceToggle';
 import { useEffect, useState } from 'react';
 import { useSettings, useUpdateSettings } from '../../hooks/useSettings';
 import type { AppSettings } from '../../types';
@@ -70,6 +71,7 @@ export const AdminSettingsPage = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <AppearanceToggle />
       <div className="rounded-xl bg-white p-6 shadow-sm">
         <h2
           className="text-2xl font-bold mb-1"

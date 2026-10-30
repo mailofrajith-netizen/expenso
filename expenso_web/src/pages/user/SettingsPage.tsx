@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppearanceToggle } from '../../components/AppearanceToggle';
 import { useSettings, useUpdateUserSettings, useResetSettings } from '../../hooks/useSettings';
 import type { AppSettings } from '../../types';
 
@@ -111,6 +112,7 @@ export const SettingsPage = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <AppearanceToggle />
       <div className="rounded-xl bg-white p-6 shadow-sm">
         <h2
           className="text-2xl font-bold mb-1"
