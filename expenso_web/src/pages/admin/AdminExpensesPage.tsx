@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { CategoryBadge } from '../../components/CategoryBadge';
 import { DateRangeFilter } from '../../components/DateRangeFilter';
+import { useCurrentMonthFilters } from '../../hooks/useCurrentMonthFilters';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { PageLoader } from '../../components/LoadingSpinner';
@@ -20,8 +21,10 @@ const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
 ];
 
 export const AdminExpensesPage = () => {
-  const [filters, setFilters] = useState<ExpenseFilters>({ page: 1 });
-  const { data, isLoading, error } = useAdminExpenses(filters);
+  // Opens on the current month; the period picker reaches any other.
+  const [filters, setFilters, filtersReady] = useCurrentMonthFilters<ExpenseFilters>({ page: 1 });
+  const { data, isLoading: listLoading, error } = useAdminExpenses(filters, filtersReady);
+  const isLoading = listLoading || !filtersReady;
   const { data: categories } = useCategories();
 
   const updateFilter = (key: keyof ExpenseFilters, value: string | number) => {

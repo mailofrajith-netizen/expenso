@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CategoryBadge } from '../../components/CategoryBadge';
 import { DateRangeFilter } from '../../components/DateRangeFilter';
+import { useCurrentMonthFilters } from '../../hooks/useCurrentMonthFilters';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
@@ -23,10 +24,12 @@ const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
 
 export const ExpensesPage = () => {
   const navigate = useNavigate();
-  const [filters, setFilters] = useState<ExpenseFilters>({ page: 1 });
+  // Opens on the current month; the period picker reaches any other.
+  const [filters, setFilters, filtersReady] = useCurrentMonthFilters<ExpenseFilters>({ page: 1 });
   const [deleteTarget, setDeleteTarget] = useState<Expense | null>(null);
 
-  const { data, isLoading, error } = useExpenses(filters);
+  const { data, isLoading: listLoading, error } = useExpenses(filters, filtersReady);
+  const isLoading = listLoading || !filtersReady;
   const { data: categories } = useCategories();
   const deleteMutation = useDeleteExpense();
 

@@ -29,7 +29,7 @@ class UserController extends Controller
 
         if ($request->filled('password')) {
             if (!Hash::check($request->current_password, $user->password)) {
-                return $this->error('Validation failed.', 422, [
+                return $this->error('The current password is incorrect.', 422, [
                     'current_password' => ['The current password is incorrect.'],
                 ]);
             }
