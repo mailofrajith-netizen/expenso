@@ -214,6 +214,26 @@ jobs:
               echo "Migrations skipped by request."
             fi
 
+            # Web Push keys for expense reminders. Creates them in .env on the
+            # first deploy only; never replaces existing keys.
+            $PHP_BIN artisan expenso:push-keys
+
+            # Laravel scheduler (sends the 09:00 / 22:00 IST expense reminders).
+            # Best effort: shared hosting may not allow crontab over SSH, in which
+            # case the "EXPENSE REMINDERS" GitHub schedule still sends them. Only
+            # our own marked line is touched; other cron entries are kept.
+            CRON_MARK="# expenso-scheduler"
+            CRON_LINE="* * * * * cd ${{ secrets.API_PATH }} && $(command -v $PHP_BIN) artisan schedule:run >> /dev/null 2>&1 $CRON_MARK"
+            if command -v crontab >/dev/null 2>&1; then
+              if { crontab -l 2>/dev/null | grep -vF "$CRON_MARK"; echo "$CRON_LINE"; } | crontab - 2>/dev/null; then
+                echo "Scheduler cron installed."
+              else
+                echo "NOTICE: could not install the scheduler cron; GitHub schedule remains the trigger."
+              fi
+            else
+              echo "NOTICE: crontab not available; GitHub schedule remains the trigger."
+            fi
+
             $PHP_BIN artisan config:clear
             $PHP_BIN artisan route:clear
             $PHP_BIN artisan view:clear

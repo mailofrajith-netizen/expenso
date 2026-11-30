@@ -113,7 +113,7 @@ The old manual zip-upload route survives only as a documented fallback in `DEPLO
 
 ### Field names that differ from what you'd guess
 
-- Expense: `expense_date`, `notes` (optional); filters are `date_from` / `date_to`
+- Expense: `expense_date`, `notes` (required, shown as Description); filters are `date_from` / `date_to`
 - Debt: `monthly_emi`, `total_emis`, `paid_emis`, `emi_debit_day` (optional),
   `expense_category_id` (optional), `last_emi_recorded_date`
 
@@ -179,6 +179,24 @@ Don't hardcode colours in components — use the Tailwind `primary`/`gray` scale
   Dashboard, monthly budgets, monthly balance/savings, admin analytics (with no month param) and the
   member monthly summary all use it. 6-month trend charts stay on calendar months.
 - Expense `notes` (shown as **Description**) is required.
+
+## Expense reminders (Web Push)
+
+- At **09:00 and 22:00 IST** every device where a family member (admin/user) is logged in gets a
+  push: "enter pending expenses". Tapping it opens a full-screen reminder in the app with one
+  button, *Enter pending expenses* → `/expenses/new`. The notification's own button goes straight there.
+- Works through the installed PWA / browser (`public/push-sw.js`, imported into the Workbox SW).
+  Android Chrome: works. iPhone: only after *Add to Home Screen* (iOS 16.4+). A browser cannot draw
+  over the lock screen like a native alarm. That needs the Flutter app (full-screen intent).
+- Devices: `push_subscriptions` table. Logging in re-points a device to the new user; logging out
+  deletes it. Expired devices are pruned automatically on send.
+- VAPID keys live only in the server `.env`. `php artisan expenso:push-keys` (run by every deploy)
+  creates them once and never replaces them. **Never rotate them**: every device would silently stop.
+- Trigger: Laravel scheduler (`routes/console.php`) via the server cron that the deploy installs
+  (best effort). The **EXPENSE REMINDERS** GitHub workflow is the fallback and manual trigger.
+  `expenso:send-reminders` sends each slot at most once a day, so both triggers can run.
+- Local: on XAMPP set `OPENSSL_CONF=C:\xampp\php\extras\ssl\openssl.cnf` before `expenso:push-keys`.
+  The Vite dev server has no service worker. Test push with `vite build` + `vite preview`.
 
 - `net_balance` = `income - expenses - monthSavings` (savings *are* deducted from monthly balance)
 - Net worth = `allTimeIncome - allTimeExpenses` (savings implicitly included)

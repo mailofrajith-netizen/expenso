@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useEffect, useState } from 'react';
 import { authApi } from '../api/auth';
 import { getToken, removeToken, setToken } from '../api/client';
+import { disableReminders } from '../lib/pushReminders';
 import type { AuthResponse, LoginCredentials, RegisterFamilyCredentials, User } from '../types';
 
 export type ViewMode = 'admin' | 'user';
@@ -61,6 +62,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(async () => {
+    // Reminders go only to devices someone is logged in on, so forget this
+    // one first (needs the token, hence before the logout call).
+    try {
+      await disableReminders();
+    } catch {
+      // ignore
+    }
     try {
       await authApi.logout();
     } catch {

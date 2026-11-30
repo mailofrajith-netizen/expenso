@@ -45,6 +45,11 @@ class User extends Authenticatable
         return $this->belongsTo(Family::class);
     }
 
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
