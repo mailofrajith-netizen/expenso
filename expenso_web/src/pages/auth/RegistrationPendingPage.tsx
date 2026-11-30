@@ -2,13 +2,13 @@ import { BarChart2, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const RegistrationPendingPage = () => (
-  <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-amber-50 via-white to-amber-50 px-4">
+  <div className="flex min-h-screen items-center justify-center auth-bg px-4">
     <div className="w-full max-w-md text-center">
-      <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-600 shadow-lg shadow-primary-200 mb-6">
+      <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl brand-mark mb-6">
         <BarChart2 className="h-9 w-9 text-white" />
       </div>
 
-      <div className="rounded-2xl bg-white p-8 shadow-xl shadow-gray-100">
+      <div className="rounded-2xl bg-white p-8 shadow-premium-lg border border-gray-200/70">
         <div className="flex justify-center mb-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100">
             <Clock className="h-7 w-7 text-amber-600" />

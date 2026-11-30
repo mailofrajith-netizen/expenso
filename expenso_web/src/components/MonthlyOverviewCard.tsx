@@ -21,9 +21,8 @@ interface MonthlyOverviewCardProps {
  * Income, Expenses and Balance for the month in one sliding card.
  *
  * Each slide carries its own colour, so the card still reads as three distinct
- * figures rather than one number that changes. The colours are the same
- * card_*_color settings the separate cards used, so existing theme choices
- * carry over untouched.
+ * figures rather than one number that changes. The colours are fixed
+ * theme tokens defined in index.css.
  *
  * The individual/family expenses toggle the old Monthly Expenses card had is now
  * simply an extra slide for admins, rather than a second control competing with
@@ -54,7 +53,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
     {
       label: 'Monthly Income',
       value: formatCurrency(income ?? '0.00'),
-      color: 'var(--card-income-color, #138A7E)',
+      color: 'var(--card-income-color)',
       icon:  TrendingUp,
       href:  family ? '/admin/income' : '/income',
     },
@@ -62,7 +61,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
       label:    'Monthly Expenses',
       value:    formatCurrency(spend ?? '0.00'),
       subtitle: family ? 'All family members' : 'Your expenses only',
-      color:    'var(--card-expenses-color, #1565C0)',
+      color:    'var(--card-expenses-color)',
       icon:     Receipt,
       href:     family ? '/admin/expenses' : '/expenses',
     },
@@ -75,7 +74,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
       label:    'Family Monthly Expenses',
       value:    formatCurrency(data.family_month_total ?? '0.00'),
       subtitle: 'All family members',
-      color:    'var(--card-expenses-color, #1565C0)',
+      color:    'var(--card-expenses-color)',
       icon:     Users,
       href:     '/admin/expenses',
     });
@@ -89,7 +88,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
       : positive
       ? 'After expenses & savings'
       : 'Overspent this month',
-    color:    incomeAlert ? '#F97316' : 'var(--card-balance-color, #374151)',
+    color:    incomeAlert ? 'var(--card-alert-color)' : 'var(--card-balance-color)',
     icon:     IndianRupee,
     href:     family ? '/admin/expenses' : '/expenses',
   });

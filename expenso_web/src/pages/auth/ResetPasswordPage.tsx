@@ -48,7 +48,7 @@ export const ResetPasswordPage = () => {
 
   if (!token || !email) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4">
+      <div className="flex min-h-screen items-center justify-center auth-bg px-4">
         <div className="text-center">
           <p className="text-red-600 font-medium">Invalid reset link.</p>
           <Link to="/forgot-password" className="mt-4 inline-block text-sm text-primary-600 hover:text-primary-700">
@@ -60,17 +60,17 @@ export const ResetPasswordPage = () => {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-white to-primary-50 px-4">
+    <div className="flex min-h-screen items-center justify-center auth-bg px-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-600 shadow-lg shadow-primary-200">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl brand-mark">
             <BarChart2 className="h-9 w-9 text-white" />
           </div>
           <h1 className="mt-4 text-[28px] font-bold text-gray-900">Expenso</h1>
           <p className="mt-1 text-[15px] text-gray-500">Smart expense management</p>
         </div>
 
-        <div className="rounded-2xl bg-white p-8 shadow-xl shadow-gray-100">
+        <div className="rounded-2xl bg-white p-8 shadow-premium-lg border border-gray-200/70">
           <h2 className="mb-2 text-2xl font-semibold text-gray-900">Set new password</h2>
           <p className="mb-6 text-sm text-gray-500">Must be at least 8 characters with uppercase, lowercase, and a number.</p>
 

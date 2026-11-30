@@ -19,9 +19,9 @@ export const PaymentMethodBadge = ({ method }: PaymentMethodBadgeProps) => {
     <span
       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
       style={{
-        backgroundColor: 'var(--accent-light, rgba(15,122,153,0.10))',
-        color:           'var(--accent, #0F7A99)',
-        border:          '1px solid var(--accent-ring, rgba(15,122,153,0.20))',
+        backgroundColor: 'var(--accent-light)',
+        color:           'var(--accent)',
+        border:          '1px solid var(--accent-ring)',
       }}
     >
       <Icon className="h-3 w-3" />

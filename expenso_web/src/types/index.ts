@@ -337,18 +337,6 @@ export interface ExpenseFormData {
   expense_date: string;
 }
 
-export interface AppSettings {
-  sidebar_color:       string;
-  header_color:        string;
-  card_networth_color: string;
-  card_income_color:   string;
-  card_expenses_color: string;
-  card_balance_color:  string;
-  card_savings_color:  string;
-  card_emi_color:      string;
-  card_budget_color:   string;
-}
-
 // ── Calendar ─────────────────────────────────────────────────────────────────
 
 export interface CalendarEvent {

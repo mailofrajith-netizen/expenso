@@ -84,15 +84,15 @@ export const AdminDashboardPage = () => {
       {/* Stat cards — mirrors the user dashboard, family-wide */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <section className="flex flex-col">
-          <h2 className="mb-2 text-sm font-semibold text-gray-700">Family Expense Track</h2>
+          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500">Family Expense Track</h2>
           <MonthlyOverviewCard scope="family" />
         </section>
         <section className="flex flex-col">
-          <h2 className="mb-2 text-sm font-semibold text-gray-700">Family Budget Track</h2>
+          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500">Family Budget Track</h2>
           <MonthlyBudgetCard href="/admin/budgets" />
         </section>
         <section className="flex flex-col">
-          <h2 className="mb-2 text-sm font-semibold text-gray-700">Family Savings Track</h2>
+          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500">Family Savings Track</h2>
           <MonthlySavingsCard scope="family" />
         </section>
       </div>
@@ -175,7 +175,7 @@ export const AdminDashboardPage = () => {
           {trendRows.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={trendRows}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EEF0F4" />
                 <XAxis dataKey="month" tick={{ fontSize: 10 }} />
                 <YAxis tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} tick={{ fontSize: 10 }} />
                 <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ fontSize: '11px' }} />
@@ -193,8 +193,8 @@ export const AdminDashboardPage = () => {
 
       {/* 3. Top Spenders — accent-colored headers, 3 top categories */}
       <div className="rounded-xl bg-white shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b" style={{ borderColor: 'var(--accent-ring, rgba(15,122,153,.2))' }}>
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--accent, #0F7A99)' }}>Top Spenders — {analytics.period.label}</h2>
+        <div className="px-6 py-4 border-b" style={{ borderColor: 'var(--accent-ring)' }}>
+          <h2 className="text-lg font-semibold" style={{ color: 'var(--accent)' }}>Top Spenders — {analytics.period.label}</h2>
           <p className="text-xs text-gray-400 mt-0.5">Family member spending breakdown</p>
         </div>
         {spenders.length > 0 ? (
@@ -253,7 +253,7 @@ export const AdminDashboardPage = () => {
                       <div className="flex flex-col items-end gap-1">
                         <span className="text-xs font-semibold text-gray-700">{s.share_pct}%</span>
                         <div className="h-1.5 w-20 overflow-hidden rounded-full bg-gray-100">
-                          <div className="h-full rounded-full" style={{ width: `${Math.min(s.share_pct, 100)}%`, backgroundColor: 'var(--accent, #0F7A99)' }} />
+                          <div className="h-full rounded-full" style={{ width: `${Math.min(s.share_pct, 100)}%`, backgroundColor: 'var(--accent)' }} />
                         </div>
                       </div>
                     </td>

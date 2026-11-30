@@ -1,17 +1,14 @@
-import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/AdminLayout';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { SuperAdminLayout } from './components/SuperAdminLayout';
 import { AuthProvider } from './contexts/AuthContext';
-import { useSettings, applyTheme } from './hooks/useSettings';
 import { AdminBudgetPage } from './pages/admin/AdminBudgetPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminExpensesPage } from './pages/admin/AdminExpensesPage';
 import { AdminIncomePage } from './pages/admin/AdminIncomePage';
-import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { AdminUserExpensesPage } from './pages/admin/AdminUserExpensesPage';
 import { AdminSavingCategoriesPage } from './pages/admin/AdminSavingCategoriesPage';
@@ -36,23 +33,13 @@ import { GPayImportPage } from './pages/user/GPayImportPage';
 import { IncomeFormPage } from './pages/user/IncomeFormPage';
 import { IncomePage } from './pages/user/IncomePage';
 import { ProfilePage } from './pages/user/ProfilePage';
-import { SettingsPage } from './pages/user/SettingsPage';
 import { SavingFormPage } from './pages/user/SavingFormPage';
 import { SavingsPage } from './pages/user/SavingsPage';
-
-const ThemeLoader = () => {
-  const { data: settings } = useSettings();
-  useEffect(() => {
-    if (settings) applyTheme(settings);
-  }, [settings]);
-  return null;
-};
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <ThemeLoader />
         <Routes>
           {/* Public routes */}
           <Route path="/login"                  element={<LoginPage />} />
@@ -90,7 +77,7 @@ export default function App() {
             <Route path="/gpay-import"        element={<GPayImportPage />} />
             <Route path="/bank-import"        element={<BankImportPage />} />
             <Route path="/profile"            element={<ProfilePage />} />
-            <Route path="/settings"           element={<SettingsPage />} />
+            <Route path="/settings"           element={<Navigate to="/dashboard" replace />} />
           </Route>
 
           {/* Admin routes */}
@@ -104,7 +91,7 @@ export default function App() {
             <Route path="/admin/user-expenses"       element={<AdminUserExpensesPage />} />
             <Route path="/admin/family/members"      element={<FamilyMembersPage />} />
             <Route path="/admin/saving-categories"   element={<AdminSavingCategoriesPage />} />
-            <Route path="/admin/settings"            element={<AdminSettingsPage />} />
+            <Route path="/admin/settings"            element={<Navigate to="/admin" replace />} />
           </Route>
 
           {/* Super admin routes */}

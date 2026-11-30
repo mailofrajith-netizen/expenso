@@ -155,7 +155,7 @@ export const AdminIncomePage = () => {
       <div className="flex items-center justify-between">
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 rounded-lg bg-maroon-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-maroon-700 transition-colors"
+          className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-700 transition-colors"
         >
           <Plus className="h-4 w-4" />
           Add Income
@@ -222,7 +222,7 @@ export const AdminIncomePage = () => {
             action={
               <button
                 onClick={openAddModal}
-                className="rounded-lg bg-maroon-600 px-4 py-2 text-sm font-medium text-white hover:bg-maroon-700"
+                className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
               >
                 Add Income
               </button>
@@ -401,7 +401,7 @@ export const AdminIncomePage = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 rounded-lg bg-maroon-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-maroon-700 disabled:opacity-60 transition-colors"
+              className="flex-1 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60 transition-colors"
             >
               {isSubmitting ? 'Saving...' : isEditing ? 'Update Income' : 'Add Income'}
             </button>

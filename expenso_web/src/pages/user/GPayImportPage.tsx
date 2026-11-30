@@ -161,14 +161,14 @@ export const GPayImportPage = () => {
           onClick={() => fileInputRef.current?.click()}
           className="flex cursor-pointer flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed p-14 transition-colors"
           style={{
-            borderColor:     isDragging ? 'var(--accent, #0F7A99)' : 'rgba(156,163,175,0.6)',
-            backgroundColor: isDragging ? 'var(--accent-light, rgba(15,122,153,0.08))' : 'white',
+            borderColor:     isDragging ? 'var(--accent)' : 'rgba(156,163,175,0.6)',
+            backgroundColor: isDragging ? 'var(--accent-light)' : 'white',
           }}
-          onMouseEnter={(e) => { if (!isDragging) { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--accent, #0F7A99)'; (e.currentTarget as HTMLDivElement).style.backgroundColor = 'var(--accent-light, rgba(15,122,153,0.05))'; } }}
+          onMouseEnter={(e) => { if (!isDragging) { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--accent)'; (e.currentTarget as HTMLDivElement).style.backgroundColor = 'var(--accent-light)'; } }}
           onMouseLeave={(e) => { if (!isDragging) { (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(156,163,175,0.6)'; (e.currentTarget as HTMLDivElement).style.backgroundColor = 'white'; } }}
         >
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl" style={{ backgroundColor: 'var(--accent-light, rgba(15,122,153,0.10))' }}>
-            <Upload className="h-8 w-8" style={{ color: 'var(--accent, #0F7A99)' }} />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl" style={{ backgroundColor: 'var(--accent-light)' }}>
+            <Upload className="h-8 w-8" style={{ color: 'var(--accent)' }} />
           </div>
           <div className="text-center">
             <p className="text-base font-medium text-gray-800">Drag &amp; drop your CSV file here</p>

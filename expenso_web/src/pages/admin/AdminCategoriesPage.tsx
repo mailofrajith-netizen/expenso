@@ -231,7 +231,7 @@ export const AdminCategoriesPage = () => {
                         </button>
                         <button
                           onClick={() => toggleMutation.mutate(category.id)}
-                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${category.is_active ? 'text-maroon-600 hover:bg-maroon-50' : 'text-green-600 hover:bg-green-50'}`}
+                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${category.is_active ? 'text-rose-600 hover:bg-rose-50' : 'text-green-600 hover:bg-green-50'}`}
                         >
                           {category.is_active ? <><ToggleLeft className="h-3.5 w-3.5" />Disable</> : <><ToggleRight className="h-3.5 w-3.5" />Enable</>}
                         </button>

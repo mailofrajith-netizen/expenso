@@ -7,7 +7,7 @@ import type { SlidingView } from './SlidingStatCard';
 const formatCurrency = (value: number | string) =>
   `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0 })}`;
 
-const BUDGET_COLOR = 'var(--card-budget-color, #4F46E5)';
+const BUDGET_COLOR = 'var(--card-budget-color)';
 
 interface MonthlyBudgetCardProps {
   /** Where the icon navigates to. */

@@ -6,7 +6,7 @@ import type { SlidingView } from './SlidingStatCard';
 const formatCurrency = (value: number | string) =>
   `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0 })}`;
 
-const SAVINGS_COLOR = 'var(--card-savings-color, #008000)';
+const SAVINGS_COLOR = 'var(--card-savings-color)';
 
 const entries = (n: number) => `${n} entr${n === 1 ? 'y' : 'ies'}`;
 

@@ -69,7 +69,7 @@ export const AdminUsersPage = () => {
                   <td className="px-4 py-3 text-sm font-medium text-gray-900">{user.name}</td>
                   <td className="px-4 py-3 text-sm text-gray-600">{user.email}</td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${user.role === 'admin' ? 'bg-maroon-100 text-maroon-700' : 'bg-primary-100 text-primary-700'}`}>
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${user.role === 'admin' ? 'bg-violet-100 text-violet-700' : 'bg-primary-100 text-primary-700'}`}>
                       {user.role === 'admin' ? 'Admin' : 'User'}
                     </span>
                   </td>

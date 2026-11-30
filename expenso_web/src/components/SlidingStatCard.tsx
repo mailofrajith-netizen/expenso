@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const CARD_SHADOW = '0 4px 12px rgba(0, 0, 0, 0.08)';
+const CARD_SHADOW = '0 1px 2px rgba(15,23,42,.08), 0 14px 30px -12px rgba(15,23,42,.35)';
 
 /** How far a finger must travel before it counts as a swipe rather than a tap. */
 const SWIPE_THRESHOLD_PX = 40;
@@ -89,7 +89,7 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
   // section heading sits above it and the row stretches to a taller sibling.
   return (
     <div
-      className="rounded-xl p-6 flex flex-col h-full min-h-[200px] transition-colors duration-300"
+      className="stat-sheen rounded-2xl p-6 flex flex-col h-full min-h-[200px] ring-1 ring-inset ring-white/10"
       // pan-y keeps vertical scrolling with the page; the horizontal axis is ours.
       style={{ background: view.color, boxShadow: CARD_SHADOW, touchAction: 'pan-y' }}
       onTouchStart={handleTouchStart}
@@ -97,9 +97,9 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-white/75 truncate">{title ?? view.label}</p>
+          <p className="text-[13px] font-medium uppercase tracking-wider text-white/70 truncate">{title ?? view.label}</p>
 
-          <p className="mt-1 text-2xl font-bold text-white">{view.value}</p>
+          <p className="mt-2 text-[28px] font-bold tracking-tight text-white">{view.value}</p>
 
           {title && <p className="mt-0.5 text-xs font-semibold text-white/85">{view.label}</p>}
           {view.subtitle && <p className="text-xs text-white/60">{view.subtitle}</p>}
@@ -107,8 +107,8 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
 
         <div
           onClick={() => view.href && navigate(view.href)}
-          className={`flex h-12 w-12 items-center justify-center rounded-lg bg-white/20 shrink-0 transition-colors ${
-            view.href ? 'hover:bg-white/30 cursor-pointer' : ''
+          className={`flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 ring-1 ring-inset ring-white/20 backdrop-blur-sm shrink-0 transition-colors ${
+            view.href ? 'hover:bg-white/25 cursor-pointer' : ''
           }`}
           title={view.href ? `Go to ${view.label}` : undefined}
         >
@@ -120,7 +120,7 @@ export const SlidingStatCard = ({ views, title }: SlidingStatCardProps) => {
 
       {views.length > 1 && (
         <div className="mt-auto pt-4">
-          <div className="flex items-center justify-between gap-2 border-t border-white/20 pt-3">
+          <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-3">
             <button
               onClick={() => step(-1)}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white/80 hover:bg-white/30 hover:text-white active:scale-90 transition-all"
