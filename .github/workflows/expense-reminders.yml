@@ -1,0 +1,65 @@
+name: EXPENSE REMINDERS
+
+# Pushes the "enter pending expenses" reminder to every logged-in device at
+# 09:00 and 22:00 IST.
+#
+# The server cron (installed by "Deploy to LIVE") is the precise trigger; this
+# schedule is the fallback in case the host does not run it. GitHub can start
+# scheduled runs a few minutes late — the command still sends within two hours
+# of the slot, and never sends the same slot twice in a day.
+#
+# Manual run: Actions ▸ EXPENSE REMINDERS ▸ Run workflow (pick a slot; tick
+# "force" to send again even if it already went out today).
+on:
+  schedule:
+    - cron: '30 3 * * *'    # 09:00 IST
+    - cron: '30 16 * * *'   # 22:00 IST
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'Which reminder'
+        type: choice
+        options: [auto, morning, night]
+        default: auto
+      force:
+        description: 'Send even if it already went out today'
+        type: boolean
+        default: false
+
+concurrency:
+  group: expense-reminders
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send reminders on the server
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          SLOT: ${{ github.event.inputs.slot || 'auto' }}
+          FORCE: ${{ github.event.inputs.force || 'false' }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          envs: SLOT,FORCE
+          script: |
+            set -e
+            cd "${{ secrets.API_PATH }}"
+
+            PHP_BIN=""
+            for c in php php8.4 php8.3 php8.2; do
+              if command -v "$c" >/dev/null 2>&1; then
+                v=$("$c" -r "echo PHP_MAJOR_VERSION * 10 + PHP_MINOR_VERSION;" 2>/dev/null || echo 0)
+                if [ "${v:-0}" -ge 82 ] 2>/dev/null; then PHP_BIN="$c"; break; fi
+              fi
+            done
+            [ -n "$PHP_BIN" ] || { echo "No PHP >= 8.2 found on the server"; exit 1; }
+
+            ARGS=""
+            case "$SLOT" in morning|night) ARGS="--slot=$SLOT" ;; esac
+            [ "$FORCE" = "true" ] && ARGS="$ARGS --force"
+
+            $PHP_BIN artisan expenso:send-reminders $ARGS

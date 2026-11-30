@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\FamilyMemberController;
 use App\Http\Controllers\Api\V1\FamilyRegistrationController;
 use App\Http\Controllers\Api\V1\IncomeController;
 use App\Http\Controllers\Api\V1\MonthCycleController;
+use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\SavingCategoryController;
 use App\Http\Controllers\Api\V1\SavingController;
 use App\Http\Controllers\Api\V1\SettingsController;
@@ -46,6 +47,14 @@ Route::prefix('v1')->group(function () {
         Route::prefix('user')->controller(UserController::class)->group(function () {
             Route::get('profile', 'profile');
             Route::put('profile', 'update');
+        });
+
+        // Expense reminders (Web Push) — one subscription per logged-in device
+        Route::prefix('push')->controller(PushSubscriptionController::class)->group(function () {
+            Route::get('config',           'config');
+            Route::post('subscriptions',   'store');
+            Route::delete('subscriptions', 'destroy');
+            Route::post('test',            'test')->middleware('throttle:5,1');
         });
 
         // Settings — read for all; personal write for all approved users

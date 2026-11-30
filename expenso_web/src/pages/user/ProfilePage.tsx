@@ -1,4 +1,5 @@
 ﻿import { Mail, Shield, User } from 'lucide-react';
+import { ReminderSettingsCard } from '../../components/ReminderSettingsCard';
 import { useAuth } from '../../hooks/useAuth';
 
 export const ProfilePage = () => {
@@ -71,6 +72,8 @@ export const ProfilePage = () => {
           </div>
         </div>
       </div>
+
+      {user.role !== 'super_admin' && <ReminderSettingsCard />}
     </div>
   );
 };

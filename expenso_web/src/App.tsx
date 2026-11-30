@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/AdminLayout';
+import { ExpenseReminderHost } from './components/ExpenseReminderHost';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { SuperAdminLayout } from './components/SuperAdminLayout';
@@ -104,6 +105,7 @@ export default function App() {
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        <ExpenseReminderHost />
       </BrowserRouter>
     </AuthProvider>
   );
