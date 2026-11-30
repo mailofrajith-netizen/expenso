@@ -73,7 +73,7 @@ export const AdminCategoriesPage = () => {
     formState: { errors: catErrors, isSubmitting: catSubmitting },
   } = useForm<CategoryFormData>({
     resolver: zodResolver(categorySchema),
-    defaultValues: { name: '', icon: '', color: '#1a73e8' },
+    defaultValues: { name: '', icon: '', color: '#1F3D7A' },
   });
 
   const {
@@ -90,7 +90,7 @@ export const AdminCategoriesPage = () => {
     if (editTarget) {
       resetCat({ name: editTarget.name, icon: editTarget.icon, color: editTarget.color });
     } else {
-      resetCat({ name: '', icon: '', color: '#1a73e8' });
+      resetCat({ name: '', icon: '', color: '#1F3D7A' });
     }
   }, [editTarget, resetCat]);
 
@@ -267,11 +267,11 @@ export const AdminCategoriesPage = () => {
             <div className="flex items-center gap-3">
               <input
                 type="color"
-                value={watchCat('color') || '#1a73e8'}
+                value={watchCat('color') || '#1F3D7A'}
                 onChange={(e) => setCatValue('color', e.target.value, { shouldValidate: true })}
                 className="h-10 w-16 cursor-pointer rounded-lg border border-gray-200 p-1"
               />
-              <input {...regCat('color')} type="text" placeholder="#1a73e8" className={`flex-1 ${inputClass}`} />
+              <input {...regCat('color')} type="text" placeholder="#1F3D7A" className={`flex-1 ${inputClass}`} />
             </div>
             {catErrors.color && <p className="mt-1 text-xs text-red-600">{catErrors.color.message}</p>}
           </div>

@@ -11,7 +11,10 @@ use Carbon\Carbon;
 
 class DashboardService
 {
-    public function __construct(private BudgetService $budgetService) {}
+    public function __construct(
+        private BudgetService $budgetService,
+        private MonthCycleService $cycles,
+    ) {}
 
     /**
      * The saving category a bare `type` belongs to.
@@ -109,9 +112,7 @@ class DashboardService
 
             if ($isRecurring) {
                 // Contributes every month from its start date onwards.
-                if ($s->date->lte($now) && $dayReached) {
-                    $groups[$key]['monthly'] += $amount;
-                }
+                $groups[$key]['monthly'] += $amount * $this->cycles->recurringOccurrences($s->date, $monthStart, $countUntil);
                 $monthsElapsed = (int) $s->date->copy()->startOfMonth()->diffInMonths($currentMonth);
                 $monthsCount   = $dayReached ? $monthsElapsed + 1 : $monthsElapsed;
                 $groups[$key]['total'] += $amount * max(0, $monthsCount);
@@ -166,13 +167,14 @@ class DashboardService
 
     public function getDashboardData(int $userId, ?int $familyId = null): array
     {
-        $tz         = 'Asia/Kolkata';
-        $now        = Carbon::now($tz);
+        $now        = $this->cycles->now();
+        // The family's current month — a manually started cycle, or the calendar month.
+        $cycle      = $this->cycles->current($familyId, $now);
         $today      = $now->toDateString();
         $weekStart  = $now->copy()->startOfWeek()->toDateString();
         $weekEnd    = $now->copy()->endOfWeek()->toDateString();
-        $monthStart = $now->copy()->startOfMonth()->toDateString();
-        $monthEnd   = $now->copy()->endOfMonth()->toDateString();
+        $monthStart = $cycle['start']->toDateString();
+        $monthEnd   = $cycle['end']->toDateString();
 
         $todayTotal = Expense::forUser($userId)
             ->whereDate('expense_date', $today)
@@ -282,21 +284,21 @@ class DashboardService
         $budgetStatuses    = array_slice($allBudgetStatuses, 0, 10);
         $budgetAlerts      = array_filter($allBudgetStatuses, fn ($b) => $b['status'] !== 'ok');
 
-        // Monthly savings to deduct from balance:
-        //   - non-recurring: dated this month
-        //   - recurring: started on or before today AND day-of-month has already passed this month
+        // Savings to deduct from this month's balance:
+        //   - non-recurring: dated within the current month (cycle)
+        //   - recurring: each monthly occurrence that falls in the cycle up to today
+        $countUntil   = $cycle['end']->copy()->min($now->copy()->startOfDay());
         $monthSavings = (float) Saving::forUser($userId)
             ->where('is_lumpsum', false)
-            ->where(function ($q) use ($monthStart, $monthEnd, $today, $now) {
-                $q->where(function ($q2) use ($monthStart, $monthEnd) {
-                    $q2->where('is_recurring', false)->whereBetween('date', [$monthStart, $monthEnd]);
-                })->orWhere(function ($q2) use ($today, $now) {
-                    $q2->where('is_recurring', true)
-                       ->where('date', '<=', $today)
-                       ->whereRaw('DAY(`date`) <= ?', [$now->day]);
-                });
-            })
+            ->where('is_recurring', false)
+            ->whereBetween('date', [$monthStart, $monthEnd])
             ->sum('amount');
+        $monthSavings += (float) Saving::forUser($userId)
+            ->where('is_lumpsum', false)
+            ->where('is_recurring', true)
+            ->where('date', '<=', $today)
+            ->get()
+            ->sum(fn ($s) => (float) $s->amount * $this->cycles->recurringOccurrences($s->date, $cycle['start'], $countUntil));
 
         // All-time savings: non-recurring entries summed + recurring entries × months active (lumpsum excluded)
         $nonRecurringSavingsAllTime = (float) Saving::forUser($userId)->where('is_lumpsum', false)->where('is_recurring', false)->sum('amount');
@@ -313,9 +315,9 @@ class DashboardService
 
         // Per-type breakdown for the sliding Savings card. Fetched once and
         // grouped in PHP rather than a query per type per scope.
-        $savingsBreakdown       = $this->savingsBreakdown(Saving::with('savingCategory')->forUser($userId)->get(), $now);
+        $savingsBreakdown       = $this->savingsBreakdown(Saving::with('savingCategory')->forUser($userId)->get(), $now, $cycle['start'], $cycle['end']);
         $familySavingsBreakdown = $familyId
-            ? $this->savingsBreakdown(Saving::with('savingCategory')->whereIn('user_id', $familyUserIds)->get(), $now)
+            ? $this->savingsBreakdown(Saving::with('savingCategory')->whereIn('user_id', $familyUserIds)->get(), $now, $cycle['start'], $cycle['end'])
             : $savingsBreakdown;
 
         // Category spending trend — last 6 months (startOfMonth prevents Carbon month-end overflow)
@@ -433,9 +435,12 @@ class DashboardService
             'income_by_type'        => $incomeByType,
             'monthly_trend'         => $monthlyTrend,
             'period'                => [
-                'month' => (int) $now->month,
-                'year'  => (int) $now->year,
-                'label' => $now->format('F Y'),
+                'month'      => (int) $now->month,
+                'year'       => (int) $now->year,
+                'label'      => $cycle['label'],
+                'start_date' => $monthStart,
+                'end_date'   => $monthEnd,
+                'is_custom'  => $cycle['is_custom'],
             ],
             'this_month_savings'    => number_format((float) $monthSavings, 2, '.', ''),
             'all_time_savings'      => number_format((float) $allTimeSavings, 2, '.', ''),

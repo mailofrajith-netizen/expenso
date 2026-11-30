@@ -3,29 +3,29 @@
 @tailwind utilities;
 
 /* ──────────────────────────────────────────────────────────────────────────────
-   Expenso theme — "Midnight Indigo"
+   Expenso theme — "Midnight Navy"
 
    One fixed theme for every user. There is no theme switcher any more: these
    tokens are the single source of truth. Components read them with var(), and
-   the Tailwind `primary` scale (tailwind.config.js) uses the same indigo, so
+   the Tailwind `primary` scale (tailwind.config.js) uses the same navy, so
    bg-primary-600 and var(--accent) are always the same colour.
 
    Card tokens may be gradients — they are only ever used as `background`.
    ────────────────────────────────────────────────────────────────────────────── */
 :root {
-  --accent:        #4F46E5;
-  --accent-hover:  #4338CA;
-  --accent-dark:   #3730A3;
-  --accent-light:  rgba(79, 70, 229, .08);
-  --accent-ring:   rgba(79, 70, 229, .22);
+  --accent:        #1F3D7A;
+  --accent-hover:  #183165;
+  --accent-dark:   #132651;
+  --accent-light:  rgba(31, 61, 122, .08);
+  --accent-ring:   rgba(31, 61, 122, .22);
 
-  --ink:           #0B1120;
+  --ink:           #0A142C;
   --surface:       #F4F5FA;
 
-  --sidebar-color: linear-gradient(180deg, #0B1120 0%, #111832 55%, #1A1745 100%);
+  --sidebar-color: linear-gradient(180deg, #0A142C 0%, #0E1C3D 55%, #132651 100%);
   --header-color:  rgba(255, 255, 255, .82);
 
-  --card-networth-color: linear-gradient(135deg, #1E1B4B 0%, #4338CA 100%);
+  --card-networth-color: linear-gradient(135deg, #0E1C3D 0%, #1F3D7A 100%);
   --card-income-color:   linear-gradient(135deg, #064E3B 0%, #059669 100%);
   --card-expenses-color: linear-gradient(135deg, #881337 0%, #E11D48 100%);
   --card-balance-color:  linear-gradient(135deg, #0F172A 0%, #334155 100%);
@@ -44,7 +44,7 @@
     text-rendering: optimizeLegibility;
   }
   h1, h2, h3 { letter-spacing: -0.015em; }
-  ::selection { background: rgba(79, 70, 229, .18); }
+  ::selection { background: rgba(31, 61, 122, .18); }
 
   /* Slim, quiet scrollbars */
   * { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
@@ -81,16 +81,16 @@
 
   /* Gradient logo tile — sidebar and auth pages */
   .brand-mark {
-    background: linear-gradient(135deg, #6366F1 0%, #4F46E5 45%, #7C3AED 100%);
-    box-shadow: 0 10px 24px -8px rgba(79, 70, 229, .6), inset 0 1px 0 rgba(255, 255, 255, .25);
+    background: linear-gradient(135deg, #36599A 0%, #1F3D7A 50%, #132651 100%);
+    box-shadow: 0 10px 24px -8px rgba(19, 38, 81, .6), inset 0 1px 0 rgba(255, 255, 255, .25);
   }
 
-  /* Auth pages: soft light canvas with indigo/violet glows */
+  /* Auth pages: soft light canvas with navy glows */
   .auth-bg {
     background-color: var(--surface);
     background-image:
-      radial-gradient(60rem 30rem at 0% 0%,   rgba(99, 102, 241, .14), transparent 60%),
-      radial-gradient(50rem 30rem at 100% 100%, rgba(124, 58, 237, .12), transparent 60%);
+      radial-gradient(60rem 30rem at 0% 0%,   rgba(31, 61, 122, .12), transparent 60%),
+      radial-gradient(50rem 30rem at 100% 100%, rgba(54, 89, 154, .10), transparent 60%);
   }
 
   /* Gradient stat cards: a soft light sheen in the top-right corner */
@@ -119,7 +119,7 @@
   border: 1px solid rgb(226 232 240 / .75);
 }
 
-/* Sidebar: active item gets a glowing indigo rail on its left edge */
+/* Sidebar: active item gets a glowing light-navy rail on its left edge */
 .sidebar-nav-active::before {
   content: '';
   position: absolute;
@@ -128,7 +128,7 @@
   bottom: 8px;
   width: 3px;
   border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, #818CF8, #A78BFA);
-  box-shadow: 0 0 12px rgba(129, 140, 248, .8);
+  background: linear-gradient(180deg, #8FA7D1, #BCCBE5);
+  box-shadow: 0 0 12px rgba(143, 167, 209, .8);
 }
-.sidebar-nav-active svg { color: #A5B4FC; }
+.sidebar-nav-active svg { color: #BCCBE5; }

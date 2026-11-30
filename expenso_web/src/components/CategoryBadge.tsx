@@ -12,7 +12,7 @@ export const CategoryBadge = ({ category, fixedWidth = false, showIcon = true }:
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-white ${
         fixedWidth ? 'w-40 justify-center overflow-hidden' : ''
       }`}
-      style={{ backgroundColor: category.color || '#1a73e8' }}
+      style={{ backgroundColor: category.color || '#1F3D7A' }}
       title={category.name}
     >
       {showIcon && category.icon && <span className="shrink-0">{category.icon}</span>}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\User;
+use App\Services\MonthCycleService;
 use App\Traits\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +15,7 @@ class AdminAnalyticsController extends Controller
 {
     use ApiResponse;
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, MonthCycleService $cycles): JsonResponse
     {
         $tz       = 'Asia/Kolkata';
         $now      = Carbon::now($tz);
@@ -22,8 +23,13 @@ class AdminAnalyticsController extends Controller
         $year     = (int) $request->get('year', $now->year);
         $familyId = $request->user()->family_id;
 
-        $periodStart = Carbon::create($year, $month, 1)->startOfMonth()->toDateString();
-        $periodEnd   = Carbon::create($year, $month, 1)->endOfMonth()->toDateString();
+        // No month asked for → the family's current month (its started cycle,
+        // or the calendar month if none has been started).
+        $useCycle = ! $request->filled('month') && ! $request->filled('year');
+        $cycle    = $useCycle ? $cycles->current($familyId) : null;
+
+        $periodStart = $cycle ? $cycle['start']->toDateString() : Carbon::create($year, $month, 1)->startOfMonth()->toDateString();
+        $periodEnd   = $cycle ? $cycle['end']->toDateString()   : Carbon::create($year, $month, 1)->endOfMonth()->toDateString();
 
         $familyUserIds = User::forFamily($familyId)->pluck('id');
 
@@ -130,7 +136,7 @@ class AdminAnalyticsController extends Controller
             ];
         }
 
-        $label = Carbon::create($year, $month, 1)->format('F Y');
+        $label = $cycle ? $cycle['label'] : Carbon::create($year, $month, 1)->format('F Y');
 
         return $this->success([
             'period' => ['month' => $month, 'year' => $year, 'label' => $label],

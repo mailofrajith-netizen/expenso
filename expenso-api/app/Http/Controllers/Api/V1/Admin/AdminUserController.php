@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\User;
+use App\Services\MonthCycleService;
 use App\Traits\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -46,13 +47,14 @@ class AdminUserController extends Controller
         ], $user->is_active ? 'User activated.' : 'User deactivated.');
     }
 
-    public function monthlySummary(Request $request): JsonResponse
+    public function monthlySummary(Request $request, MonthCycleService $cycles): JsonResponse
     {
         $familyId   = $request->user()->family_id;
         $tz         = 'Asia/Kolkata';
         $now        = Carbon::now($tz);
-        $monthStart = $now->copy()->startOfMonth()->toDateString();
-        $monthEnd   = $now->copy()->endOfMonth()->toDateString();
+        $cycle      = $cycles->current($familyId, $now);
+        $monthStart = $cycle['start']->toDateString();
+        $monthEnd   = $cycle['end']->toDateString();
 
         $users   = User::forFamily($familyId)->get();
         $summary = $users->map(function ($user) use ($monthStart, $monthEnd) {

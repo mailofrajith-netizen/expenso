@@ -18,7 +18,7 @@ export const InstallAppButton = () => {
       <button
         type="button"
         onClick={handleClick}
-        className="flex w-full items-center gap-2.5 rounded-xl bg-gradient-to-r from-primary-600/90 to-violet-600/90 px-4 py-3 text-[13px] font-semibold text-white shadow-glow ring-1 ring-inset ring-white/15 transition-all hover:from-primary-500 hover:to-violet-500"
+        className="flex w-full items-center gap-2.5 rounded-xl bg-gradient-to-r from-primary-500 to-primary-700 px-4 py-3 text-[13px] font-semibold text-white shadow-glow ring-1 ring-inset ring-white/15 transition-all hover:from-primary-400 hover:to-primary-600"
       >
         <Download className="h-4 w-4" />
         Install App

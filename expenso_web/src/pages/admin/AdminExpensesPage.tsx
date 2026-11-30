@@ -1,6 +1,7 @@
 ﻿import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryBadge } from '../../components/CategoryBadge';
+import { DateRangeFilter } from '../../components/DateRangeFilter';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { PageLoader } from '../../components/LoadingSpinner';
@@ -59,16 +60,11 @@ export const AdminExpensesPage = () => {
               <option key={m.value} value={m.value}>{m.label}</option>
             ))}
           </select>
-          <div className="flex gap-2">
-            <input
-              type="date"
-              onChange={(e) => updateFilter('date_from', e.target.value)}
-              className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-500"
-            />
-            <input
-              type="date"
-              onChange={(e) => updateFilter('date_to', e.target.value)}
-              className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-500"
+          <div className="col-span-full border-t border-gray-100 pt-3">
+            <DateRangeFilter
+              from={filters.date_from}
+              to={filters.date_to}
+              onChange={(date_from, date_to) => setFilters((prev) => ({ ...prev, date_from, date_to, page: 1 }))}
             />
           </div>
         </div>

@@ -6,9 +6,7 @@ import {
   CalendarDays,
   CreditCard,
   Landmark,
-  Plus,
   QrCode,
-  X,
   XCircle,
 } from 'lucide-react';
 import { SearchableSelect } from '../../components/SearchableSelect';
@@ -26,7 +24,7 @@ import { formatDate, todayISO } from '../../utils/dateFormat';
 const schema = z.object({
   amount:         z.number({ invalid_type_error: 'Amount must be a number' }).positive('Amount must be positive'),
   category_id:    z.number({ invalid_type_error: 'Please select a category' }).min(1, 'Category is required'),
-  notes:          z.string().max(500, 'Too long').optional().default(''),
+  notes:          z.string().trim().min(1, 'Description is required').max(500, 'Too long'),
   payment_method: z.enum(['cash', 'upi', 'card', 'bank_transfer'], { errorMap: () => ({ message: 'Select a payment method' }) }),
   expense_date:   z.string().min(1, 'Date is required'),
 });
@@ -47,7 +45,6 @@ export const ExpenseFormPage = () => {
   const expenseId = id ? parseInt(id, 10) : 0;
 
   const [budgetAlert, setBudgetAlert]         = useState<BudgetAlert | null>(null);
-  const [showDescription, setShowDescription] = useState(false);
 
   const dateInputRef = useRef<HTMLInputElement>(null);
 
@@ -76,7 +73,6 @@ export const ExpenseFormPage = () => {
 
   useEffect(() => {
     if (isEditing && expense) {
-      if (expense.notes) setShowDescription(true);
       reset({
         amount:         Number(expense.amount),
         category_id:    expense.category?.id,
@@ -216,38 +212,20 @@ export const ExpenseFormPage = () => {
             </div>
           </div>
 
-          {/* ── Description (expandable) ── */}
-          {!showDescription ? (
-            <button
-              type="button"
-              onClick={() => setShowDescription(true)}
-              className="flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add description
-            </button>
-          ) : (
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-700">Description</label>
-                <button
-                  type="button"
-                  onClick={() => { setValue('notes', ''); setShowDescription(false); }}
-                  className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  <X className="h-3 w-3" /> Remove
-                </button>
-              </div>
-              <input
-                {...register('notes')}
-                type="text"
-                placeholder="e.g. Lunch at restaurant"
-                autoFocus
-                className={inputClass}
-              />
-              {errors.notes && <p className={errClass}>{errors.notes.message}</p>}
-            </div>
-          )}
+          {/* ── Description (required) ── */}
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              Description <span className="text-red-500">*</span>
+            </label>
+            <input
+              {...register('notes')}
+              type="text"
+              placeholder="e.g. Lunch at restaurant"
+              maxLength={500}
+              className={inputClass}
+            />
+            {errors.notes && <p className={errClass}>{errors.notes.message}</p>}
+          </div>
 
           {/* ── Date + Payment ── */}
           <div className="flex flex-wrap items-start gap-4 pt-1">

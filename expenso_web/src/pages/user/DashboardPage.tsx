@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import { MonthCycleBar } from '../../components/MonthCycleBar';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -66,11 +67,12 @@ export const DashboardPage = () => {
   const pieData = data.category_totals?.map((c) => ({
     name:  c.category_name,
     total: Number(c.total),
-    color: c.category_color || '#1a73e8',
+    color: c.category_color || '#1F3D7A',
   })) ?? [];
 
   return (
     <div className="space-y-6">
+      <MonthCycleBar />
 
       {/* ===== Section 1: Expense / Budget / Savings tracks ===== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -282,7 +284,7 @@ export const DashboardPage = () => {
                   type="monotone"
                   dataKey="savings"
                   name="Savings"
-                  stroke="#4F46E5"
+                  stroke="#1F3D7A"
                   strokeWidth={2}
                   dot={{ r: 3 }}
                 />
