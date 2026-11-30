@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DateRangeFilter } from '../../components/DateRangeFilter';
+import { useCurrentMonthFilters } from '../../hooks/useCurrentMonthFilters';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { PageLoader } from '../../components/LoadingSpinner';
@@ -38,10 +39,12 @@ const formatCurrency = (value: number | string) =>
 
 export const IncomePage = () => {
   const navigate = useNavigate();
-  const [filters, setFilters] = useState<IncomeFilters>({ page: 1 });
+  // Opens on the current month; the period picker reaches any other.
+  const [filters, setFilters, filtersReady] = useCurrentMonthFilters<IncomeFilters>({ page: 1 });
   const [deleteTarget, setDeleteTarget] = useState<Income | null>(null);
 
-  const { data, isLoading, error } = useIncomes(filters);
+  const { data, isLoading: listLoading, error } = useIncomes(filters, filtersReady);
+  const isLoading = listLoading || !filtersReady;
   const deleteMutation = useDeleteIncome();
 
   const updateFilter = (key: keyof IncomeFilters, value: string | number) => {

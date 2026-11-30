@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { getValidationErrors } from '../../lib/api';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -62,6 +63,7 @@ export const ExpenseFormPage = () => {
     reset,
     watch,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -107,7 +109,11 @@ export const ExpenseFormPage = () => {
         navigate('/expenses');
       }
     } catch (err: unknown) {
-      console.error('Save failed:', err);
+      // Put the server's field errors under the matching inputs.
+      const fieldErrors = getValidationErrors(err);
+      (Object.keys(fieldErrors) as (keyof FormData)[]).forEach((field) => {
+        if (field in schema.shape) setError(field, { type: 'server', message: fieldErrors[field][0] });
+      });
     }
   };
 

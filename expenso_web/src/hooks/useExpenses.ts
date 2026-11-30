@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { expensesApi } from '../api/expenses';
 import type { BudgetAlert, Expense, ExpenseFilters, ExpenseFormData } from '../types';
 
-export const useExpenses = (filters?: ExpenseFilters) => {
+export const useExpenses = (filters?: ExpenseFilters, enabled = true) => {
   return useQuery({
     queryKey: ['expenses', filters],
     queryFn: () => expensesApi.list(filters),
+    enabled,
   });
 };
 

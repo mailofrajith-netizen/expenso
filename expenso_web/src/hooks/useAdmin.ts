@@ -3,17 +3,19 @@ import { adminApi } from '../api/admin';
 import type { SetBudgetPayload } from '../api/admin';
 import type { AdminIncomeFilters, ExpenseFilters } from '../types';
 
-export const useAdminExpenses = (filters?: ExpenseFilters) => {
+export const useAdminExpenses = (filters?: ExpenseFilters, enabled = true) => {
   return useQuery({
     queryKey: ['admin-expenses', filters],
     queryFn: () => adminApi.getExpenses(filters),
+    enabled,
   });
 };
 
-export const useAdminIncome = (filters?: AdminIncomeFilters) => {
+export const useAdminIncome = (filters?: AdminIncomeFilters, enabled = true) => {
   return useQuery({
     queryKey: ['admin-income', filters],
     queryFn: () => adminApi.getIncome(filters),
+    enabled,
   });
 };
 

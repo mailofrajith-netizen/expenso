@@ -63,7 +63,8 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Validation failed.',
+                    // Field-specific: the first error, e.g. "The description field is required."
+                    'message' => collect($e->errors())->flatten()->first() ?? 'Validation failed.',
                     'errors'  => $e->errors(),
                 ], 422);
             }

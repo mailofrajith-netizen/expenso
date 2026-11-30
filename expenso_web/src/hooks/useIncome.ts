@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { incomeApi } from '../api/income';
 import type { IncomeFilters, IncomeFormData } from '../types';
 
-export const useIncomes = (filters?: IncomeFilters) =>
-  useQuery({ queryKey: ['incomes', filters], queryFn: () => incomeApi.list(filters) });
+export const useIncomes = (filters?: IncomeFilters, enabled = true) =>
+  useQuery({ queryKey: ['incomes', filters], queryFn: () => incomeApi.list(filters), enabled });
 
 export const useIncome = (id: number) =>
   useQuery({ queryKey: ['income', id], queryFn: () => incomeApi.get(id), enabled: id > 0 });

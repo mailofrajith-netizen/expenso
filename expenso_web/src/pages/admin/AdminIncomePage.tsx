@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DateRangeFilter } from '../../components/DateRangeFilter';
+import { useCurrentMonthFilters } from '../../hooks/useCurrentMonthFilters';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { PageLoader } from '../../components/LoadingSpinner';
@@ -54,12 +55,14 @@ const formatCurrency = (value: number | string) =>
   `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export const AdminIncomePage = () => {
-  const [filters, setFilters]         = useState<AdminIncomeFilters>({ page: 1 });
+  // Opens on the current month; the period picker reaches any other.
+  const [filters, setFilters, filtersReady] = useCurrentMonthFilters<AdminIncomeFilters>({ page: 1 });
   const [modalOpen, setModalOpen]     = useState(false);
   const [editTarget, setEditTarget]   = useState<Income | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Income | null>(null);
 
-  const { data, isLoading, error } = useAdminIncome(filters);
+  const { data, isLoading: listLoading, error } = useAdminIncome(filters, filtersReady);
+  const isLoading = listLoading || !filtersReady;
   const createMutation = useCreateIncome();
   const updateMutation = useUpdateIncome();
   const deleteMutation = useDeleteIncome();
