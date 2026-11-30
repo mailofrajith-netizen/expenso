@@ -9,10 +9,15 @@ use Carbon\Carbon;
 
 class BudgetService
 {
-    public function getPeriodRange(string $period): array
+    public function __construct(private MonthCycleService $cycles) {}
+
+    /**
+     * Date range for a budget period. 'monthly' follows the family's month
+     * cycle when one has been started (see MonthCycleService).
+     */
+    public function getPeriodRange(string $period, ?int $familyId = null): array
     {
-        $tz  = 'Asia/Kolkata';
-        $now = Carbon::now($tz);
+        $now = $this->cycles->now();
 
         return match ($period) {
             'weekly' => [
@@ -23,10 +28,10 @@ class BudgetService
                 $now->copy()->startOfYear()->toDateString(),
                 $now->copy()->endOfYear()->toDateString(),
             ],
-            default => [
-                $now->copy()->startOfMonth()->toDateString(),
-                $now->copy()->endOfMonth()->toDateString(),
-            ],
+            default => (function () use ($familyId) {
+                $c = $this->cycles->current($familyId);
+                return [$c['start']->toDateString(), $c['end']->toDateString()];
+            })(),
         };
     }
 
@@ -35,7 +40,7 @@ class BudgetService
      */
     public function getSpendingForFamily(int $familyId, int $categoryId, string $period): float
     {
-        [$from, $to] = $this->getPeriodRange($period);
+        [$from, $to] = $this->getPeriodRange($period, $familyId);
 
         $familyUserIds = User::forFamily($familyId)->pluck('id');
 

@@ -106,7 +106,7 @@ class AdminBudgetController extends Controller
 
         $breakdown = $categories->map(function ($cat) use ($familyId, $familyUsers) {
             $period       = $cat->budget_period ?? 'monthly';
-            [$from, $to]  = $this->budgetService->getPeriodRange($period);
+            [$from, $to]  = $this->budgetService->getPeriodRange($period, $familyId);
             $limit        = (float) $cat->budget_limit;
 
             $userSpending = Expense::select('user_id', DB::raw('SUM(amount) as total'))

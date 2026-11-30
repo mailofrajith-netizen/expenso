@@ -1,4 +1,5 @@
 import { TrendingDown, TrendingUp } from 'lucide-react';
+import { MonthCycleBar } from '../../components/MonthCycleBar';
 import { useState } from 'react';
 import {
   CartesianGrid,
@@ -72,7 +73,7 @@ export const AdminDashboardPage = () => {
   const pieData = (dash.category_totals ?? []).map((c) => ({
     name:  c.category_name,
     total: Number(c.total),
-    color: c.category_color || '#1a73e8',
+    color: c.category_color || '#1F3D7A',
   }));
   const totalSpent = pieData.reduce((s, e) => s + e.total, 0);
 
@@ -81,6 +82,7 @@ export const AdminDashboardPage = () => {
 
   return (
     <div className="space-y-6">
+      <MonthCycleBar />
       {/* Stat cards — mirrors the user dashboard, family-wide */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <section className="flex flex-col">
@@ -180,7 +182,7 @@ export const AdminDashboardPage = () => {
                 <YAxis tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} tick={{ fontSize: 10 }} />
                 <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ fontSize: '11px' }} />
                 {categoryTrend.map((cat) => (
-                  <Line key={cat.category_id} type="monotone" dataKey={cat.category_name} stroke={cat.color || '#1a73e8'} strokeWidth={2} dot={{ r: 3 }} />
+                  <Line key={cat.category_id} type="monotone" dataKey={cat.category_name} stroke={cat.color || '#1F3D7A'} strokeWidth={2} dot={{ r: 3 }} />
                 ))}
               </LineChart>
             </ResponsiveContainer>

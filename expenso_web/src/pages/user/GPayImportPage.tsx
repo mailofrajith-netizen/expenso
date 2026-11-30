@@ -91,7 +91,8 @@ export const GPayImportPage = () => {
       const result = await expensesApi.create({
         amount:         txn.amount,
         category_id:    Number(catId),
-        notes:          txn.description,
+        // Description is mandatory; a blank CSV cell still needs one.
+        notes:          txn.description?.trim() || 'GPay payment',
         payment_method: 'upi',
         expense_date:   txn.date,
       });

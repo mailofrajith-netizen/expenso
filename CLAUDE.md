@@ -138,14 +138,15 @@ Login checks `email_verified_at` and family status, returning error codes `EMAIL
 
 ## Theming
 
-**One fixed theme ("Midnight Indigo") for everyone — there is no theme switcher.** The Theme &
+**One fixed theme ("Midnight Navy") for everyone — there is no theme switcher.** The Theme &
 Colors pages, the light/dark toggle and `ThemeLoader` were removed on purpose; don't bring them back.
 
 - Tokens are defined once in `:root` in `expenso_web/src/index.css`: `--accent*`, `--sidebar-color`,
   `--header-color`, `--card-{networth,income,expenses,balance,savings,budget,alert}-color`.
   Card tokens are gradients, so only ever use them as `background`.
-- `tailwind.config.js` sets `primary` to the same indigo and maps `gray` to Tailwind's `slate`, and
-  softens the `shadow-*` scale — so `bg-primary-600` and `var(--accent)` always match.
+- `tailwind.config.js` defines one `navy` scale and uses it for `primary`, `blue`, `indigo` and `sky`
+  (so any blue-ish class comes out navy), maps `gray` to `slate`, and softens the `shadow-*` scale.
+  `bg-primary-600` and `var(--accent)` are the same navy (#1F3D7A).
 - Helper classes: `.brand-mark` (gradient logo tile), `.auth-bg` (auth page canvas),
   `.stat-sheen` (gradient stat-card highlight).
 - The API's `app_settings` table and `/settings` endpoints still exist but the web panel no longer
@@ -170,6 +171,14 @@ Don't hardcode colours in components — use the Tailwind `primary`/`gray` scale
 ---
 
 ## Dashboard business rules
+
+- **"This month" is the family's month cycle, not always the calendar month.** The family admin can
+  press *Start new month* on the dashboard (`month_cycles` table, `MonthCycleService`). A cycle runs
+  from its start date to the day before the next start; the current one ends one month after its
+  start, or today if the admin is late starting the next. No cycle started → calendar month.
+  Dashboard, monthly budgets, monthly balance/savings, admin analytics (with no month param) and the
+  member monthly summary all use it. 6-month trend charts stay on calendar months.
+- Expense `notes` (shown as **Description**) is required.
 
 - `net_balance` = `income - expenses - monthSavings` (savings *are* deducted from monthly balance)
 - Net worth = `allTimeIncome - allTimeExpenses` (savings implicitly included)

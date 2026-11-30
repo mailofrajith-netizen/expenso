@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { DateRangeFilter } from '../../components/DateRangeFilter';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { PageLoader } from '../../components/LoadingSpinner';
@@ -196,16 +197,13 @@ export const AdminIncomePage = () => {
               <option key={t.value} value={t.value}>{t.label}</option>
             ))}
           </select>
-          <input
-            type="date"
-            onChange={(e) => updateFilter('date_from', e.target.value)}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-500"
-          />
-          <input
-            type="date"
-            onChange={(e) => updateFilter('date_to', e.target.value)}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-500"
-          />
+          <div className="col-span-full border-t border-gray-100 pt-3">
+            <DateRangeFilter
+              from={filters.date_from}
+              to={filters.date_to}
+              onChange={(date_from, date_to) => setFilters((prev) => ({ ...prev, date_from, date_to, page: 1 }))}
+            />
+          </div>
         </div>
       </div>
 

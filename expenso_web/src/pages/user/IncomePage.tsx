@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { DateRangeFilter } from '../../components/DateRangeFilter';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { PageLoader } from '../../components/LoadingSpinner';
@@ -93,16 +94,13 @@ export const IncomePage = () => {
               </option>
             ))}
           </select>
-          <input
-            type="date"
-            onChange={(e) => updateFilter('date_from', e.target.value)}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-          />
-          <input
-            type="date"
-            onChange={(e) => updateFilter('date_to', e.target.value)}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-          />
+          <div className="col-span-full border-t border-gray-100 pt-3">
+            <DateRangeFilter
+              from={filters.date_from}
+              to={filters.date_to}
+              onChange={(date_from, date_to) => setFilters((prev) => ({ ...prev, date_from, date_to, page: 1 }))}
+            />
+          </div>
         </div>
       </div>
 

@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\FamilyMemberController;
 use App\Http\Controllers\Api\V1\FamilyRegistrationController;
 use App\Http\Controllers\Api\V1\IncomeController;
+use App\Http\Controllers\Api\V1\MonthCycleController;
 use App\Http\Controllers\Api\V1\SavingCategoryController;
 use App\Http\Controllers\Api\V1\SavingController;
 use App\Http\Controllers\Api\V1\SettingsController;
@@ -71,6 +72,9 @@ Route::prefix('v1')->group(function () {
 
             Route::get('dashboard', [DashboardController::class, 'index']);
 
+            // Financial month — readable by everyone in the family
+            Route::get('month-cycles', [MonthCycleController::class, 'index']);
+
             // Calendar. `alerts` is declared before the resource so it is not
             // swallowed by events/{id}.
             Route::get('calendar-events/alerts', [CalendarEventController::class, 'alerts']);
@@ -111,6 +115,8 @@ Route::prefix('v1')->group(function () {
 
                 // Admin panel
                 Route::prefix('admin')->group(function () {
+                    Route::post('month-cycles',          [MonthCycleController::class,     'store']);
+                    Route::delete('month-cycles/latest', [MonthCycleController::class,     'destroyLatest']);
                     Route::get('expenses',                [AdminExpenseController::class,   'index']);
                     Route::get('income',                  [AdminIncomeController::class,    'index']);
                     Route::get('users/monthly-summary',   [AdminUserController::class,      'monthlySummary']);

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CategoryBadge } from '../../components/CategoryBadge';
+import { DateRangeFilter } from '../../components/DateRangeFilter';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
@@ -90,16 +91,11 @@ export const ExpensesPage = () => {
               </option>
             ))}
           </select>
-          <div className="flex gap-2">
-            <input
-              type="date"
-              onChange={(e) => updateFilter('date_from', e.target.value)}
-              className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-            />
-            <input
-              type="date"
-              onChange={(e) => updateFilter('date_to', e.target.value)}
-              className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+          <div className="col-span-full border-t border-gray-100 pt-3">
+            <DateRangeFilter
+              from={filters.date_from}
+              to={filters.date_to}
+              onChange={(date_from, date_to) => setFilters((prev) => ({ ...prev, date_from, date_to, page: 1 }))}
             />
           </div>
         </div>
