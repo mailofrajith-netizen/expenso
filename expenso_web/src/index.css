@@ -2,166 +2,133 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Accent / Primary color — driven by --accent CSS variable (set by applyTheme) ── */
+/* ──────────────────────────────────────────────────────────────────────────────
+   Expenso theme — "Midnight Indigo"
 
-/* Backgrounds */
-.bg-primary-600  { background-color: var(--accent, #0F7A99) !important; }
-.bg-primary-700  { background-color: var(--accent-hover, #0c6880) !important; }
-.bg-primary-500  { background-color: var(--accent, #0F7A99) !important; }
-.bg-primary-50   { background-color: var(--accent-light, rgba(15,122,153,.08)) !important; }
-.bg-primary-100  { background-color: var(--accent-light, rgba(15,122,153,.08)) !important; }
+   One fixed theme for every user. There is no theme switcher any more: these
+   tokens are the single source of truth. Components read them with var(), and
+   the Tailwind `primary` scale (tailwind.config.js) uses the same indigo, so
+   bg-primary-600 and var(--accent) are always the same colour.
 
-/* Hover backgrounds */
-.hover\:bg-primary-600:hover  { background-color: var(--accent, #0F7A99) !important; }
-.hover\:bg-primary-700:hover  { background-color: var(--accent-hover, #0c6880) !important; }
-.hover\:bg-primary-50:hover   { background-color: var(--accent-light, rgba(15,122,153,.08)) !important; }
-.hover\:bg-primary-100:hover  { background-color: var(--accent-light, rgba(15,122,153,.08)) !important; }
+   Card tokens may be gradients — they are only ever used as `background`.
+   ────────────────────────────────────────────────────────────────────────────── */
+:root {
+  --accent:        #4F46E5;
+  --accent-hover:  #4338CA;
+  --accent-dark:   #3730A3;
+  --accent-light:  rgba(79, 70, 229, .08);
+  --accent-ring:   rgba(79, 70, 229, .22);
 
-/* Text */
-.text-primary-600  { color: var(--accent, #0F7A99) !important; }
-.text-primary-700  { color: var(--accent-hover, #0c6880) !important; }
-.text-primary-500  { color: var(--accent, #0F7A99) !important; }
-.hover\:text-primary-600:hover { color: var(--accent, #0F7A99) !important; }
-.hover\:text-primary-700:hover { color: var(--accent-hover, #0c6880) !important; }
+  --ink:           #0B1120;
+  --surface:       #F4F5FA;
 
-/* Borders */
-.border-primary-500 { border-color: var(--accent, #0F7A99) !important; }
-.border-primary-600 { border-color: var(--accent, #0F7A99) !important; }
-.focus\:border-primary-500:focus { border-color: var(--accent, #0F7A99) !important; }
+  --sidebar-color: linear-gradient(180deg, #0B1120 0%, #111832 55%, #1A1745 100%);
+  --header-color:  rgba(255, 255, 255, .82);
 
-/* Focus rings */
-.focus\:ring-primary-100:focus  { --tw-ring-color: var(--accent-ring, rgba(15,122,153,.2)) !important; }
-.focus\:ring-primary-500:focus  { --tw-ring-color: var(--accent, #0F7A99) !important; }
-.ring-primary-100 { --tw-ring-color: var(--accent-ring, rgba(15,122,153,.2)) !important; }
-
-/* Focus-within rings (used on search inputs, color pickers etc.) */
-.focus-within\:border-primary-500:focus-within { border-color: var(--accent, #0F7A99) !important; }
-.focus-within\:ring-primary-100:focus-within   { --tw-ring-color: var(--accent-ring, rgba(15,122,153,.2)) !important; }
-
-/* ── Blue/sky/indigo badge overrides — type badges across Savings, Income, etc. ── */
-.bg-blue-50, .bg-blue-100, .bg-blue-200 { background-color: var(--accent-light, rgba(15,122,153,.10)) !important; }
-.bg-sky-50,  .bg-sky-100,  .bg-sky-200  { background-color: var(--accent-light, rgba(15,122,153,.10)) !important; }
-.bg-indigo-50, .bg-indigo-100           { background-color: var(--accent-light, rgba(15,122,153,.10)) !important; }
-.bg-teal-100, .bg-teal-50               { background-color: var(--accent-light, rgba(15,122,153,.10)) !important; }
-
-.text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800 { color: var(--accent, #0F7A99) !important; }
-.text-sky-600,  .text-sky-700                                   { color: var(--accent, #0F7A99) !important; }
-.text-indigo-600, .text-indigo-700                              { color: var(--accent, #0F7A99) !important; }
-.text-teal-600, .text-teal-700                                  { color: var(--accent, #0F7A99) !important; }
-
-.hover\:bg-blue-100:hover, .hover\:bg-sky-100:hover, .hover\:bg-indigo-100:hover {
-  background-color: var(--accent-light, rgba(15,122,153,.10)) !important;
-}
-.hover\:text-blue-700:hover, .hover\:text-sky-700:hover, .hover\:text-indigo-700:hover {
-  color: var(--accent-hover, #0c6880) !important;
-}
-
-/* Border blues */
-.border-blue-200, .border-sky-200, .border-indigo-200, .border-teal-200 {
-  border-color: var(--accent-ring, rgba(15,122,153,.2)) !important;
+  --card-networth-color: linear-gradient(135deg, #1E1B4B 0%, #4338CA 100%);
+  --card-income-color:   linear-gradient(135deg, #064E3B 0%, #059669 100%);
+  --card-expenses-color: linear-gradient(135deg, #881337 0%, #E11D48 100%);
+  --card-balance-color:  linear-gradient(135deg, #0F172A 0%, #334155 100%);
+  --card-savings-color:  linear-gradient(135deg, #134E4A 0%, #0D9488 100%);
+  --card-budget-color:   linear-gradient(135deg, #3B0764 0%, #7C3AED 100%);
+  --card-alert-color:    linear-gradient(135deg, #9A3412 0%, #EA580C 100%);
 }
 
 @layer base {
+  html { -webkit-tap-highlight-color: transparent; }
   body {
-    @apply bg-gray-50 text-gray-900 antialiased;
+    @apply text-gray-900 antialiased;
+    background-color: var(--surface);
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+    text-rendering: optimizeLegibility;
   }
+  h1, h2, h3 { letter-spacing: -0.015em; }
+  ::selection { background: rgba(79, 70, 229, .18); }
+
+  /* Slim, quiet scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; border: 2px solid transparent; background-clip: padding-box; }
+  *::-webkit-scrollbar-track { background: transparent; }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
   }
   .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700;
+    @apply btn bg-primary-600 text-white shadow-glow hover:bg-primary-700;
   }
   .btn-outline {
-    @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+    @apply btn border border-gray-200 bg-white text-gray-700 shadow-sm hover:bg-gray-50;
   }
   .btn-danger {
     @apply btn bg-red-600 text-white hover:bg-red-700;
   }
   .input {
-    @apply block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500;
+    @apply block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100;
   }
   .label {
     @apply block text-sm font-medium text-gray-700 mb-1;
   }
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6;
+    @apply bg-white rounded-2xl shadow-sm border border-gray-200/70 p-6;
   }
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
+
+  /* Gradient logo tile — sidebar and auth pages */
+  .brand-mark {
+    background: linear-gradient(135deg, #6366F1 0%, #4F46E5 45%, #7C3AED 100%);
+    box-shadow: 0 10px 24px -8px rgba(79, 70, 229, .6), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+
+  /* Auth pages: soft light canvas with indigo/violet glows */
+  .auth-bg {
+    background-color: var(--surface);
+    background-image:
+      radial-gradient(60rem 30rem at 0% 0%,   rgba(99, 102, 241, .14), transparent 60%),
+      radial-gradient(50rem 30rem at 100% 100%, rgba(124, 58, 237, .12), transparent 60%);
+  }
+
+  /* Gradient stat cards: a soft light sheen in the top-right corner */
+  .stat-sheen {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .stat-sheen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(22rem 12rem at 100% 0%, rgba(255, 255, 255, .18), transparent 60%),
+      radial-gradient(14rem 10rem at 0% 100%, rgba(0, 0, 0, .18), transparent 70%);
+    pointer-events: none;
+  }
 }
 
-/* ── Dark theme — html.dark is toggled from Theme & Colors (lib/themeMode.ts) ──
-   !important on the variables beats the inline values applyTheme() sets, so the
-   orange accent wins everywhere buttons use --accent (sidebar, header, pages). */
-html.dark {
-  color-scheme: dark;
-  --sidebar-color: #111827 !important;
-  --header-color:  #1F2937 !important;
-  --accent:        #F97316 !important;
-  --accent-hover:  #EA580C !important;
-  --accent-dark:   #C2410C !important;
-  --accent-light:  rgba(249,115,22,.14) !important;
-  --accent-ring:   rgba(249,115,22,.30) !important;
+/* White panels across the app get a hairline border so they sit crisply on the
+   tinted page background. Kept outside @layer so it applies to plain utility
+   combinations used throughout the pages. */
+.bg-white.shadow-sm.rounded-xl,
+.bg-white.shadow-sm.rounded-2xl {
+  border: 1px solid rgb(226 232 240 / .75);
 }
-html.dark body { background-color: #0B1120; color: #E5E7EB; }
 
-/* Sidebar: active item + Install / Theme & Colors buttons turn orange */
-html.dark .sidebar-nav-active { background-color: var(--accent) !important; }
-html.dark .sidebar-action {
-  background: var(--accent) !important;
-  border-color: transparent !important;
-  color: #fff !important;
+/* Sidebar: active item gets a glowing indigo rail on its left edge */
+.sidebar-nav-active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #818CF8, #A78BFA);
+  box-shadow: 0 0 12px rgba(129, 140, 248, .8);
 }
-html.dark .sidebar-action:hover { background: var(--accent-hover) !important; }
-
-/* Surfaces */
-html.dark .bg-white   { background-color: #1F2937 !important; }
-html.dark .bg-gray-50 { background-color: #0B1120 !important; }
-html.dark .bg-gray-100, html.dark .bg-gray-200 { background-color: #374151 !important; }
-html.dark .bg-gray-300 { background-color: #4B5563 !important; }
-html.dark .hover\:bg-gray-50:hover,
-html.dark .hover\:bg-gray-100:hover { background-color: #374151 !important; }
-html.dark .card { background-color: #1F2937; border-color: #374151; }
-html.dark .input, html.dark input:not([type=color]):not([type=checkbox]):not([type=radio]),
-html.dark select, html.dark textarea {
-  background-color: #111827 !important;
-  border-color: #4B5563 !important;
-  color: #F3F4F6 !important;
-}
-html.dark .btn-outline { background-color: #1F2937; border-color: #4B5563; color: #E5E7EB; }
-
-/* Text */
-html.dark .text-gray-900, html.dark .text-gray-800 { color: #F9FAFB !important; }
-html.dark .text-gray-700 { color: #E5E7EB !important; }
-html.dark .text-gray-600 { color: #D1D5DB !important; }
-html.dark .text-gray-500 { color: #9CA3AF !important; }
-html.dark .text-gray-400 { color: #9CA3AF !important; }
-html.dark .hover\:text-gray-900:hover, html.dark .hover\:text-gray-800:hover { color: #fff !important; }
-html.dark .label { color: #D1D5DB; }
-
-/* Borders & dividers */
-html.dark .border-gray-100, html.dark .border-gray-200 { border-color: #374151 !important; }
-html.dark .border-gray-300 { border-color: #4B5563 !important; }
-html.dark .divide-gray-50 > :not([hidden]) ~ :not([hidden]),
-html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
-html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: #374151 !important; }
-
-/* Pale status tints → translucent so they don't glow on dark backgrounds */
-html.dark .bg-red-50,   html.dark .bg-red-100   { background-color: rgba(239,68,68,.15) !important; }
-html.dark .bg-green-50, html.dark .bg-green-100 { background-color: rgba(34,197,94,.15) !important; }
-html.dark .bg-amber-50, html.dark .bg-amber-100,
-html.dark .bg-orange-50 { background-color: rgba(245,158,11,.15) !important; }
-html.dark .hover\:bg-red-50:hover   { background-color: rgba(239,68,68,.15) !important; }
-html.dark .hover\:bg-green-50:hover { background-color: rgba(34,197,94,.15) !important; }
-html.dark .border-red-100, html.dark .border-red-200 { border-color: rgba(239,68,68,.35) !important; }
-html.dark .border-green-200 { border-color: rgba(34,197,94,.35) !important; }
-html.dark .border-amber-100, html.dark .border-amber-200 { border-color: rgba(245,158,11,.35) !important; }
-html.dark .text-red-700, html.dark .text-red-800 { color: #FCA5A5 !important; }
-html.dark .text-green-700, html.dark .text-green-800 { color: #86EFAC !important; }
-html.dark .text-amber-700, html.dark .text-amber-800,
-html.dark .text-orange-700, html.dark .text-orange-800 { color: #FCD34D !important; }
+.sidebar-nav-active svg { color: #A5B4FC; }

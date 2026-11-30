@@ -75,15 +75,15 @@ export const DashboardPage = () => {
       {/* ===== Section 1: Expense / Budget / Savings tracks ===== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <section className="flex flex-col">
-          <h2 className="mb-2 text-sm font-semibold text-gray-700">Expense Track</h2>
+          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500">Expense Track</h2>
           <MonthlyOverviewCard isAdmin={isAdmin} />
         </section>
         <section className="flex flex-col">
-          <h2 className="mb-2 text-sm font-semibold text-gray-700">Budget Track</h2>
+          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500">Budget Track</h2>
           <MonthlyBudgetCard />
         </section>
         <section className="flex flex-col">
-          <h2 className="mb-2 text-sm font-semibold text-gray-700">Savings Track</h2>
+          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500">Savings Track</h2>
           <MonthlySavingsCard />
         </section>
       </div>
@@ -144,7 +144,7 @@ export const DashboardPage = () => {
                       cx="50%"
                       cy="50%"
                       outerRadius={90}
-                      innerRadius={28}
+                      innerRadius={58}
                       paddingAngle={1}
                       label={false}
                       labelLine={false}
@@ -272,7 +272,7 @@ export const DashboardPage = () => {
           {data.monthly_trend?.length > 0 ? (
             <ResponsiveContainer width="100%" height={280}>
               <ComposedChart data={data.monthly_trend}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EEF0F4" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tickFormatter={(v) => `₹${v}`} tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ fontSize: '12px' }} />
@@ -282,7 +282,7 @@ export const DashboardPage = () => {
                   type="monotone"
                   dataKey="savings"
                   name="Savings"
-                  stroke="#1558c0"
+                  stroke="#4F46E5"
                   strokeWidth={2}
                   dot={{ r: 3 }}
                 />
@@ -315,7 +315,7 @@ export const DashboardPage = () => {
                   return Array.from(monthSet.values());
                 })()}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EEF0F4" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tickFormatter={(v) => `₹${v}`} tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ fontSize: '12px' }} />

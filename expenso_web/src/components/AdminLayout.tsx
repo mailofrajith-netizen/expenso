@@ -10,7 +10,6 @@ const pageTitles: Record<string, string> = {
   '/admin/income':     'All Income',
   '/admin/users':      'Users',
   '/admin/budgets':    'Budgets',
-  '/admin/settings':          'Theme & Colors',
   '/admin/saving-categories': 'Savings Categories',
 };
 
@@ -24,12 +23,14 @@ export const AdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex h-screen overflow-hidden">
       <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Header title={title} onMenuToggle={() => setSidebarOpen((prev) => !prev)} />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
-          <Outlet />
+        <main className="flex-1 overflow-y-auto p-4 md:p-8">
+          <div className="mx-auto w-full max-w-[1400px]">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

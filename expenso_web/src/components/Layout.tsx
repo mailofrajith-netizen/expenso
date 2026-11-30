@@ -15,8 +15,7 @@ const pageTitles: Record<string, string> = {
   '/calendar':    'Calendar',
   '/gpay-import': 'GPay Import',
   '/bank-import': 'Bank Statement Import',
-  '/profile':     'Profile',
-  '/settings':    'Theme & Colors',
+  '/profile':     'Profile',
 };
 
 const getTitle = (pathname: string): string => {
@@ -33,12 +32,14 @@ export const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex h-screen overflow-hidden">
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Header title={title} onMenuToggle={() => setSidebarOpen((prev) => !prev)} />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
-          <Outlet />
+        <main className="flex-1 overflow-y-auto p-4 md:p-8">
+          <div className="mx-auto w-full max-w-[1400px]">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

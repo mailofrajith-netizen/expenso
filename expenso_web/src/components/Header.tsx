@@ -1,6 +1,6 @@
-import { AlertTriangle, Bell, CalendarDays, LogOut, Menu, Settings, Shield, User, UserCircle2 } from 'lucide-react';
+import { AlertTriangle, Bell, CalendarDays, LogOut, Menu, Shield, User, UserCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useDashboard } from '../hooks/useDashboard';
 import { useEventAlerts } from '../hooks/useCalendar';
@@ -14,9 +14,7 @@ interface HeaderProps {
 export const Header = ({ title, onMenuToggle }: HeaderProps) => {
   const { user, logout, switchView, viewMode } = useAuth();
   const navigate    = useNavigate();
-  const location    = useLocation();
   const isRoleAdmin = user?.role === 'admin';
-  const isAdminView = location.pathname.startsWith('/admin');
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -62,18 +60,18 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
 
   return (
     <header
-      className="flex h-16 items-center justify-between px-6"
-      style={{ background: 'var(--header-color, #156F8A)' }}
+      className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-gray-200/70 px-4 backdrop-blur-xl md:px-8"
+      style={{ background: 'var(--header-color)' }}
     >
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onMenuToggle}
-          className="md:hidden rounded-lg p-2 text-white/70 hover:bg-white/15 hover:text-white transition-colors shrink-0"
+          className="md:hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors shrink-0"
           aria-label="Toggle menu"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="text-xl sm:text-[30px] font-semibold text-white truncate leading-snug pb-1">{title}</h1>
+        <h1 className="text-lg sm:text-[22px] font-semibold tracking-tight text-gray-900 truncate">{title}</h1>
       </div>
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
 
@@ -81,13 +79,13 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
         {isRoleAdmin && (
           <>
             {/* Desktop: pill segmented control */}
-            <div className="hidden sm:flex items-center rounded-lg bg-black/20 p-0.5 border border-white/10 shrink-0">
+            <div className="hidden sm:flex items-center rounded-xl bg-gray-100 p-1 ring-1 ring-inset ring-gray-200/70 shrink-0">
               <button
                 onClick={() => { switchView('admin'); navigate('/admin'); }}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
                   viewMode === 'admin'
-                    ? 'bg-white shadow-sm text-gray-800'
-                    : 'text-white/55 hover:text-white'
+                    ? 'bg-white shadow-sm text-primary-700'
+                    : 'text-gray-500 hover:text-gray-900'
                 }`}
                 title="Admin Panel"
               >
@@ -96,10 +94,10 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
               </button>
               <button
                 onClick={() => { switchView('user'); navigate('/dashboard'); }}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
                   viewMode === 'user'
-                    ? 'bg-white shadow-sm text-gray-800'
-                    : 'text-white/55 hover:text-white'
+                    ? 'bg-white shadow-sm text-primary-700'
+                    : 'text-gray-500 hover:text-gray-900'
                 }`}
                 title="User View"
               >
@@ -114,7 +112,7 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
                 if (viewMode === 'admin') { switchView('user'); navigate('/dashboard'); }
                 else { switchView('admin'); navigate('/admin'); }
               }}
-              className="sm:hidden rounded-lg p-2 text-white/70 hover:bg-white/15 hover:text-white transition-colors"
+              className="sm:hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors"
               title={viewMode === 'admin' ? 'Switch to User View' : 'Switch to Admin Panel'}
             >
               {viewMode === 'admin' ? <UserCircle2 className="h-5 w-5" /> : <Shield className="h-5 w-5" />}
@@ -126,19 +124,19 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
         <div ref={bellRef} className="relative">
           <button
             onClick={() => setBellOpen((prev) => !prev)}
-            className="relative rounded-lg p-2 text-white/70 hover:bg-white/15 hover:text-white transition-colors"
+            className="relative rounded-xl p-2 text-gray-500 ring-1 ring-inset ring-gray-200/70 bg-white hover:bg-gray-50 hover:text-gray-900 transition-colors"
             aria-label="Notifications"
           >
             <Bell className="h-5 w-5" />
             {totalNotifications > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white leading-none">
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-500 ring-2 ring-white text-[10px] font-bold text-white leading-none">
                 {totalNotifications}
               </span>
             )}
           </button>
 
           {bellOpen && (
-            <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-lg z-50">
+            <div className="absolute right-0 top-full mt-2 w-80 rounded-2xl border border-gray-200/80 bg-white shadow-xl z-50">
               <div className="border-b border-gray-100 px-4 py-3 flex items-center justify-between">
                 <p className="text-sm font-semibold text-gray-800">Notifications</p>
                 {totalNotifications > 0 && (
@@ -222,19 +220,19 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
         <div ref={userMenuRef} className="relative">
           <button
             onClick={() => setUserMenuOpen((v) => !v)}
-            className="flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-2 sm:px-3 py-1.5 hover:bg-white/20 transition-colors"
+            className="flex items-center gap-2.5 rounded-xl bg-white py-1 pl-1 pr-1 sm:pr-3 ring-1 ring-inset ring-gray-200/70 hover:bg-gray-50 transition-colors"
           >
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 shrink-0">
-              <User className="h-4 w-4 text-white" />
+            <div className="brand-mark flex h-8 w-8 items-center justify-center rounded-lg shrink-0 text-xs font-bold text-white">
+              {(user?.name ?? '?').trim().charAt(0).toUpperCase()}
             </div>
             <div className="leading-tight hidden sm:block text-left">
-              <p className="text-sm font-medium text-white">{user?.name}</p>
-              <p className="text-xs text-white/60 capitalize">{user?.role?.replace('_', ' ')}</p>
+              <p className="text-sm font-semibold text-gray-900">{user?.name}</p>
+              <p className="text-[11px] text-gray-500 capitalize">{user?.role?.replace('_', ' ')}</p>
             </div>
           </button>
 
           {userMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-gray-200 bg-white shadow-lg z-50 overflow-hidden">
+            <div className="absolute right-0 top-full mt-2 w-52 rounded-2xl border border-gray-200/80 bg-white shadow-xl z-50 overflow-hidden">
               <div className="border-b border-gray-100 px-4 py-3">
                 <p className="text-sm font-semibold text-gray-900 truncate">{user?.name}</p>
                 <p className="text-xs text-gray-400 truncate">{user?.email}</p>
@@ -246,16 +244,6 @@ export const Header = ({ title, onMenuToggle }: HeaderProps) => {
                 >
                   <User className="h-4 w-4 text-gray-400" />
                   Profile
-                </button>
-                <button
-                  onClick={() => {
-                    navigate(isAdminView ? '/admin/settings' : '/settings');
-                    setUserMenuOpen(false);
-                  }}
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  <Settings className="h-4 w-4 text-gray-400" />
-                  Theme &amp; Colors
                 </button>
                 <div className="border-t border-gray-100 mt-1 pt-1">
                   <button
