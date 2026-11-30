@@ -1,0 +1,58 @@
+name: SET USER ROLE
+
+# Make a family member an admin (or back to a regular user) on the LIVE site,
+# through the pipeline rather than by hand on the server.
+#
+# HOW TO RUN: Actions > "SET USER ROLE" > Run workflow > enter the email,
+# pick the role > Run workflow. Manual dispatch only.
+#
+# Runs `php artisan expenso:set-role` (app/Console/Commands/SetUserRole.php),
+# which refuses unknown emails, super admins and users without a family.
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "User's email"
+        required: true
+        type: string
+      role:
+        description: 'New role'
+        type: choice
+        options:
+          - admin
+          - user
+        default: admin
+
+concurrency:
+  group: deploy-live      # never run while a deploy is mid-flight
+  cancel-in-progress: false
+
+jobs:
+  set-role:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set the role on the live API
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          TARGET_EMAIL: ${{ github.event.inputs.email }}
+          TARGET_ROLE: ${{ github.event.inputs.role }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          envs: TARGET_EMAIL,TARGET_ROLE
+          script: |
+            set -e
+            cd "${{ secrets.API_PATH }}"
+            # Same PHP selection as deploy-live.yml (Laravel 12 needs >= 8.2).
+            PHP_BIN=""
+            for c in php php8.4 php8.3 php8.2; do
+              if command -v "$c" >/dev/null 2>&1; then
+                v=$("$c" -r "echo PHP_MAJOR_VERSION * 10 + PHP_MINOR_VERSION;" 2>/dev/null || echo 0)
+                if [ "${v:-0}" -ge 82 ] 2>/dev/null; then PHP_BIN="$c"; break; fi
+              fi
+            done
+            [ -n "$PHP_BIN" ] || { echo "No PHP >= 8.2 found on the server"; exit 1; }
+            "$PHP_BIN" artisan expenso:set-role "$TARGET_EMAIL" "$TARGET_ROLE"
