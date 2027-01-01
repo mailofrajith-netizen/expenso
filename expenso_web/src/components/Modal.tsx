@@ -40,7 +40,7 @@ export const Modal = ({ isOpen, onClose, title, children, maxWidth = 'md' }: Mod
         onClick={onClose}
       />
       <div
-        className={`relative w-full ${maxWidths[maxWidth]} mx-4 rounded-xl bg-white shadow-2xl`}
+        className={`relative flex max-h-[calc(100dvh-2rem)] w-full flex-col ${maxWidths[maxWidth]} mx-4 rounded-xl bg-white shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
@@ -52,7 +52,7 @@ export const Modal = ({ isOpen, onClose, title, children, maxWidth = 'md' }: Mod
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="px-6 py-4">{children}</div>
+        <div className="overflow-y-auto px-6 py-4">{children}</div>
       </div>
     </div>
   );

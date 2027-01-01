@@ -12,6 +12,9 @@ class Category extends Model
 {
     use HasFactory;
 
+    /** This family's budget for the current month; filled by BudgetService::attachCurrent(). */
+    public ?CategoryBudget $currentBudget = null;
+
     protected $fillable = [
         'name',
         'icon',
@@ -19,17 +22,12 @@ class Category extends Model
         'is_active',
         'created_by',
         'family_id',
-        'budget_limit',
-        'budget_warning',
-        'budget_period',
     ];
 
     protected function casts(): array
     {
         return [
-            'is_active'      => 'boolean',
-            'budget_limit'   => 'decimal:2',
-            'budget_warning' => 'decimal:2',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -41,6 +39,12 @@ class Category extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    /** The family's own categories plus the shared ones. */
+    public function scopeVisibleTo(Builder $query, ?int $familyId): Builder
+    {
+        return $query->where(fn ($q) => $q->where('family_id', $familyId)->orWhereNull('family_id'));
     }
 
     public function scopeActive(Builder $query): Builder

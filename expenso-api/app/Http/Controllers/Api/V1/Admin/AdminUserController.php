@@ -38,6 +38,10 @@ class AdminUserController extends Controller
         $user->is_active = !$user->is_active;
         $user->save();
 
+        if (!$user->is_active) {
+            $user->tokens()->delete();
+        }
+
         return $this->success([
             'id'        => $user->id,
             'name'      => $user->name,

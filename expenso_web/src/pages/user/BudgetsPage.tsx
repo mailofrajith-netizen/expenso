@@ -3,6 +3,7 @@ import { AlertTriangle, Info, Pencil, Plus, Trash2, Users, Wallet, X } from 'luc
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { BudgetMonthPicker } from '../../components/BudgetMonthPicker';
 import { BudgetProgressBar } from '../../components/BudgetProgressBar';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
@@ -10,7 +11,7 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { PageLoader } from '../../components/LoadingSpinner';
 import { Modal } from '../../components/Modal';
 import { useAuth } from '../../hooks/useAuth';
-import { useAdminBudgets, useRemoveAdminBudget, useSaveAdminBudget, useUserBudgets } from '../../hooks/useBudgets';
+import { useRemoveAdminBudget, useSaveAdminBudget, useUserBudgets } from '../../hooks/useBudgets';
 import { useCategories } from '../../hooks/useCategories';
 import type { BudgetStatus, Category } from '../../types';
 
@@ -35,7 +36,12 @@ const PERIODS = [
 ] as const;
 
 export const BudgetsPage = () => {
-  const { isAdmin } = useAuth();
+  const { isAdmin: isAdminView } = useAuth();
+  // Start date of the month being viewed; undefined is the current one.
+  const [month, setMonth] = useState<string | undefined>();
+  // Earlier months are a record: budgets can only be changed from now on.
+  const isPast  = month !== undefined;
+  const isAdmin = isAdminView && !isPast;
 
   const [modalOpen, setModalOpen]             = useState(false);
   const [editTarget, setEditTarget]           = useState<BudgetStatus | null>(null);
@@ -44,9 +50,7 @@ export const BudgetsPage = () => {
   const [showNetBalance, setShowNetBalance]   = useState(false);
 
   // Family-wide budget statuses (all users see this)
-  const { data: budgets, isLoading, error } = useUserBudgets();
-  // Admin: full category list with budget config (for setting limits)
-  const { data: adminCategories }           = useAdminBudgets();
+  const { data: budgets, isLoading, error } = useUserBudgets(month);
   const { data: categories }                = useCategories();
 
   const saveMutation   = useSaveAdminBudget();
@@ -60,7 +64,6 @@ export const BudgetsPage = () => {
     register,
     handleSubmit,
     reset,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver:      zodResolver(budgetSchema),
@@ -106,8 +109,10 @@ export const BudgetsPage = () => {
     ? (categories ?? []).filter((c: Category) => c.is_active && !budgetedIds.has(c.id))
     : [];
 
-  if (isLoading) return <PageLoader />;
-  if (error)     return <ErrorMessage message="Failed to load budget data." />;
+  const monthPicker = <BudgetMonthPicker value={month} onChange={setMonth} />;
+
+  if (isLoading) return <div className="space-y-6">{monthPicker}<PageLoader /></div>;
+  if (error)     return <div className="space-y-6">{monthPicker}<ErrorMessage message="Failed to load budget data." /></div>;
 
   const budgetList: BudgetStatus[] = budgets ?? [];
 
@@ -147,6 +152,11 @@ export const BudgetsPage = () => {
         )}
       </div>
 
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        {monthPicker}
+        {isPast && <p className="text-xs text-gray-500">Earlier month: budgets and spending as they were. Changes you make now do not affect it.</p>}
+      </div>
+
       {/* Summary totals */}
       {budgetList.length > 0 && (
         <div className="rounded-xl bg-white p-5 shadow-sm space-y-4">
@@ -163,7 +173,7 @@ export const BudgetsPage = () => {
             </div>
             <div className="rounded-lg bg-blue-50 p-4 text-center">
               <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">
-                {showNetBalance ? 'Net Balance' : 'Actual Required'}
+                {showNetBalance ? 'Net Balance' : isPast ? 'Unspent Budget' : 'Actual Required'}
               </p>
               <p className={`text-xl font-bold mb-1 ${showNetBalance && netBalance < 0 ? 'text-red-600' : 'text-blue-600'}`}>
                 {showNetBalance
@@ -171,7 +181,7 @@ export const BudgetsPage = () => {
                   : fmt(totalActualRequired)}
               </p>
               <p className="text-xs text-gray-400 mb-2">
-                {showNetBalance ? (netBalance < 0 ? 'Over total budget' : 'Total budget remaining') : 'Still needed this period'}
+                {showNetBalance ? (netBalance < 0 ? 'Over total budget' : 'Total budget remaining') : isPast ? 'Left unspent' : 'Still needed this period'}
               </p>
               {/* Segmented toggle */}
               <div className="flex rounded-lg bg-blue-100 p-0.5 gap-0.5">
@@ -183,7 +193,7 @@ export const BudgetsPage = () => {
                       : 'text-blue-400 hover:text-blue-600'
                   }`}
                 >
-                  Required
+                  {isPast ? 'Unspent' : 'Required'}
                 </button>
                 <button
                   onClick={() => setShowNetBalance(true)}
@@ -269,9 +279,9 @@ export const BudgetsPage = () => {
       ) : (
         <div className="rounded-xl bg-white p-8 shadow-sm text-center">
           <Wallet className="mx-auto h-10 w-10 text-gray-300 mb-3" />
-          <p className="text-sm font-medium text-gray-600">No budget limits set</p>
+          <p className="text-sm font-medium text-gray-600">{isPast ? 'No budgets were set for this month' : 'No budget limits set'}</p>
           <p className="text-xs text-gray-400 mt-1">
-            {isAdmin
+            {isPast ? 'Pick another month above.' : isAdmin
               ? 'Use the "Set Budget" button to define spending limits for your family.'
               : 'Your admin has not set any budget limits yet.'}
           </p>
@@ -374,6 +384,8 @@ export const BudgetsPage = () => {
               </select>
               {errors.budget_period && <p className={errorClass}>{errors.budget_period.message}</p>}
             </div>
+
+            <p className="rounded-lg bg-primary-50 px-3 py-2 text-xs text-primary-800">Applies to the current month and the months after it. Earlier months keep their own budget.</p>
 
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={closeModal} className="flex-1 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">

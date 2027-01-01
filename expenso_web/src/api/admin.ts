@@ -102,8 +102,8 @@ export const adminApi = {
     return response.data;
   },
 
-  getBudgetBreakdown: async (): Promise<BudgetUserBreakdown[]> => {
-    const response = await apiClient.get<BudgetUserBreakdown[]>('/admin/budgets/breakdown');
+  getBudgetBreakdown: async (month?: string): Promise<BudgetUserBreakdown[]> => {
+    const response = await apiClient.get<BudgetUserBreakdown[]>('/admin/budgets/breakdown', { params: { month } });
     return response.data;
   },
 

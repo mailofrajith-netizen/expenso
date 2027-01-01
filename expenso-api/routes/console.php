@@ -13,4 +13,5 @@ Artisan::command('inspire', function () {
 // the "EXPENSE REMINDERS" GitHub workflow is the fallback. Each slot is sent
 // at most once a day, so both can fire.
 Schedule::command('expenso:send-reminders --slot=morning')->dailyAt('09:00')->timezone('Asia/Kolkata');
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('expenso:send-reminders --slot=night')->dailyAt('22:00')->timezone('Asia/Kolkata');

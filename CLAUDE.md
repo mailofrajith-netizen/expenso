@@ -119,7 +119,7 @@ The old manual zip-upload route survives only as a documented fallback in `DEPLO
 
 ### Tables
 
-`users`, `categories`, `expenses`, `incomes`, `savings`, `debts`, `user_category_budgets`,
+`users`, `categories`, `category_budgets`, `month_cycles`, `push_subscriptions`, `expenses`, `incomes`, `savings`, `debts`, `user_category_budgets`,
 `app_settings`, `families`, `tasks`. Expenses/incomes/savings/debts use soft deletes.
 
 ---
@@ -144,6 +144,24 @@ after that, switching swaps the active `expenso_token`. Rules to keep:
 - Switching does a full page load on purpose, so no cached data from the previous account shows.
 - *Log out* signs out every saved account on the device. The super admin is never saved.
 - Tokens last 30 days (Sanctum `expiration`), after which that account must sign in again.
+
+---
+
+## Security rules to keep
+
+- **Every lookup by id must be limited to the caller's family.** Use `Category::visibleTo($familyId)`,
+  `User::forFamily()`, and `VisibleToFamily::in('table')` for validation, never a bare
+  `findOrFail($id)` or `exists:table,id`.
+- `expenso_web/public/.htaccess` blocks `clodexit.com/expenso-api/*`: the API folder sits inside the
+  web root and its log file was once publicly downloadable. Don't remove that rule.
+- The same file sets the Content-Security-Policy. Anything loaded from a new host (font, image, API)
+  must be added there or the browser blocks it. It does not apply in the Vite dev server.
+- CORS allows only the web panel's addresses (`config/cors.php`). Passwords use `Password::defaults()`
+  (8+, mixed case, a number). Changing a password signs out that user's other devices.
+- App lock (`src/lib/appLock.ts`, Profile page) is an optional fingerprint/PIN screen lock per device.
+  It is not a second login; the API knows nothing about it.
+- Libraries: `composer audit` and `npm audit --omit=dev`. `composer.json` pins `platform.php` to 8.2 to
+  match the deploy. On XAMPP run composer as `php -d extension=gd -d extension=zip composer.phar ...`.
 
 ---
 
@@ -186,19 +204,29 @@ Don't hardcode colours in components — use the Tailwind `primary`/`gray` scale
 - **"This month" is the family's month cycle, not always the calendar month.** The family admin can
   press *Start new month* on the dashboard (`month_cycles` table, `MonthCycleService`). A cycle runs
   from its start date to the day before the next start; the current one ends one month after its
-  start, or today if the admin is late starting the next. No cycle started → calendar month.
+  start (or on the end date the admin picked), or today if the admin is late starting the next. No
+  cycle started → calendar month. The start/undo buttons show only in the Admin view.
   Dashboard, monthly budgets, monthly balance/savings, admin analytics (with no month param) and the
   member monthly summary all use it. 6-month trend charts stay on calendar months.
 - Expense `notes` (shown as **Description**) is required.
+- **Budgets are kept per month** in `category_budgets` (`BudgetService`): a row applies from its
+  `effective_from` month until a later row replaces it, so a change affects the current month and later
+  ones, never earlier ones. A null limit means removed. Earlier months are read-only.
+  `categories.budget_*` is the old storage and is no longer read or written.
+- **Budget Planner** = `/admin/categories` (categories + setting budgets). **Budget Tracker** =
+  `/admin/budgets` and `/budgets` (spending against budgets, any month).
+- Bank Import, Calendar, Savings and Savings Categories were taken out of the menus on purpose. Their
+  pages and data still exist, because savings still count in the monthly balance; the dashboard's
+  Savings card still links to Savings.
 
 ## Expense reminders (Web Push)
 
 - At **09:00 and 22:00 IST** every device where a family member (admin/user) is logged in gets a
   push: "enter pending expenses". Tapping it opens a full-screen reminder in the app with one
-  button, *Enter pending expenses* → `/expenses/new`. The notification's own button goes straight there.
+  button, *Add expense* → `/expenses/new`. The notification's own button goes straight there.
 - Works through the installed PWA / browser (`public/push-sw.js`, imported into the Workbox SW).
   Android Chrome: works. iPhone: only after *Add to Home Screen* (iOS 16.4+). A browser cannot draw
-  over the lock screen like a native alarm. That needs the Flutter app (full-screen intent).
+  over the lock screen, or open itself when a push arrives, like a native alarm. That needs the Flutter app (full-screen intent).
 - Devices: `push_subscriptions` table. Logging in re-points a device to the new user; logging out
   deletes it. Expired devices are pruned automatically on send.
 - VAPID keys live only in the server `.env`. `php artisan expenso:push-keys` (run by every deploy)

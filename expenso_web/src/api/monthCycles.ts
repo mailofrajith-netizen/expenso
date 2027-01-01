@@ -19,6 +19,8 @@ export interface MonthCycleState {
   };
   /** Every month the admin has started, newest first. */
   cycles: MonthCycle[];
+  /** Every month that can be looked back at, newest first, without gaps. */
+  months: { start_date: string; end_date: string; label: string; is_current: boolean }[];
 }
 
 export const monthCycleApi = {
@@ -26,8 +28,8 @@ export const monthCycleApi = {
     const r = await apiClient.get<MonthCycleState>('/month-cycles');
     return r.data;
   },
-  start: async (startDate: string): Promise<MonthCycleState> => {
-    const r = await apiClient.post<MonthCycleState>('/admin/month-cycles', { start_date: startDate });
+  start: async ({ start_date, end_date }: { start_date: string; end_date: string }): Promise<MonthCycleState> => {
+    const r = await apiClient.post<MonthCycleState>('/admin/month-cycles', { start_date, end_date });
     return r.data;
   },
   undoLatest: async (): Promise<MonthCycleState> => {

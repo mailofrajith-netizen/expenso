@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Expense;
 use App\Models\MonthCycle;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -27,7 +29,8 @@ class MonthCycleService
      * The current period: ['start' => Carbon, 'end' => Carbon, 'label' => string,
      * 'is_custom' => bool, 'id' => ?int, 'started_on' => ?string].
      *
-     * A custom cycle's end is one month after its start, minus a day — or today,
+     * A custom cycle ends on the date the admin picked (default: one month after
+     * its start, minus a day) — or today,
      * if the admin has not started the next month yet, so nothing recorded since
      * falls outside every period.
      */
@@ -57,7 +60,7 @@ class MonthCycleService
         }
 
         $start = Carbon::parse($latest->start_date->toDateString());
-        $end   = $this->nominalEnd($start);
+        $end   = $this->plannedEnd($latest);
         if ($end->lt($today)) {
             $end = $today->copy();
         }
@@ -86,7 +89,7 @@ class MonthCycleService
             $next  = $cycles[$i + 1] ?? null;
             $end   = $next
                 ? Carbon::parse($next->start_date->toDateString())->subDay()
-                : ($current['id'] === $c->id ? $current['end'] : $this->nominalEnd($start));
+                : ($current['id'] === $c->id ? $current['end'] : $this->plannedEnd($c));
 
             $out[] = [
                 'id'         => $c->id,
@@ -101,14 +104,71 @@ class MonthCycleService
         return array_reverse($out);
     }
 
-    /** Start a new month on $date (today or earlier, after the current cycle's start). */
-    public function start(int $familyId, Carbon $date, int $userId): MonthCycle
+    /**
+     * Every month that can be looked back at, newest first and without gaps:
+     * the started cycles, then calendar months back to the family's first
+     * expense (at most 24 of them).
+     */
+    public function months(int $familyId): array
+    {
+        $current = $this->current($familyId);
+        $months  = array_map(fn ($c) => [
+            'start'      => Carbon::parse($c['start_date']),
+            'end'        => Carbon::parse($c['end_date']),
+            'label'      => $c['label'],
+            'is_current' => $c['is_current'],
+        ], $this->history($familyId));
+
+        if (! $months) {
+            $months[] = [
+                'start'      => $current['start'],
+                'end'        => $current['end'],
+                'label'      => $current['label'],
+                'is_current' => true,
+            ];
+        }
+
+        $first = Expense::whereIn('user_id', User::forFamily($familyId)->select('id'))->min('expense_date');
+        if (! $first) {
+            return $months;
+        }
+
+        $first = Carbon::parse($first)->startOfDay();
+        $end   = end($months)['start']->copy()->subDay();
+        for ($i = 0; $i < 24 && $end->gte($first); $i++) {
+            $start    = $end->copy()->startOfMonth();
+            $whole    = $end->isSameDay($end->copy()->endOfMonth());
+            $months[] = [
+                'start'      => $start,
+                'end'        => $end,
+                'label'      => $whole ? $start->format('F Y') : $this->label($start, $end),
+                'is_current' => false,
+            ];
+            $end = $start->copy()->subDay();
+        }
+
+        return $months;
+    }
+
+    /**
+     * Start a new month on $date (today or earlier, after the current cycle's
+     * start), planned to end on $end (default: one month later).
+     */
+    public function start(int $familyId, Carbon $date, int $userId, ?Carbon $end = null): MonthCycle
     {
         $date  = $date->copy()->startOfDay();
         $today = Carbon::parse($this->now()->toDateString());
 
         if ($date->gt($today)) {
             throw ValidationException::withMessages(['start_date' => 'A month cannot start in the future.']);
+        }
+
+        $end = ($end ?? $this->nominalEnd($date)->max($today))->copy()->startOfDay();
+        if ($end->lt($today)) {
+            throw ValidationException::withMessages(['end_date' => 'The month must end today or later.']);
+        }
+        if ($end->gt($date->copy()->addMonthsNoOverflow(3))) {
+            throw ValidationException::withMessages(['end_date' => 'A month can be at most 3 months long.']);
         }
 
         $latest = MonthCycle::where('family_id', $familyId)->orderByDesc('start_date')->first();
@@ -121,6 +181,7 @@ class MonthCycleService
         return MonthCycle::create([
             'family_id'  => $familyId,
             'start_date' => $date->toDateString(),
+            'end_date'   => $end->toDateString(),
             'started_by' => $userId,
         ]);
     }
@@ -161,6 +222,13 @@ class MonthCycleService
         }
 
         return $count;
+    }
+
+    private function plannedEnd(MonthCycle $cycle): Carbon
+    {
+        return $cycle->end_date
+            ? Carbon::parse($cycle->end_date->toDateString())
+            : $this->nominalEnd(Carbon::parse($cycle->start_date->toDateString()));
     }
 
     private function nominalEnd(Carbon $start): Carbon

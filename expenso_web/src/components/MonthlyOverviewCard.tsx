@@ -6,6 +6,7 @@ import type { SlidingView } from './SlidingStatCard';
 const formatCurrency = (value: number | string) =>
   `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0 })}`;
 
+const CARD_COLOR = 'var(--card-expenses-color)';
 
 interface MonthlyOverviewCardProps {
   /**
@@ -20,9 +21,8 @@ interface MonthlyOverviewCardProps {
 /**
  * Income, Expenses and Balance for the month in one sliding card.
  *
- * Each slide carries its own colour, so the card still reads as three distinct
- * figures rather than one number that changes. The colours are fixed
- * theme tokens defined in index.css.
+ * Every slide uses the Monthly Expenses colour, so the whole Expense Track reads
+ * as one card.
  *
  * The individual/family expenses toggle the old Monthly Expenses card had is now
  * simply an extra slide for admins, rather than a second control competing with
@@ -53,7 +53,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
     {
       label: 'Monthly Income',
       value: formatCurrency(income ?? '0.00'),
-      color: 'var(--card-income-color)',
+      color: CARD_COLOR,
       icon:  TrendingUp,
       href:  family ? '/admin/income' : '/income',
     },
@@ -61,7 +61,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
       label:    'Monthly Expenses',
       value:    formatCurrency(spend ?? '0.00'),
       subtitle: family ? 'All family members' : 'Your expenses only',
-      color:    'var(--card-expenses-color)',
+      color:    CARD_COLOR,
       icon:     Receipt,
       href:     family ? '/admin/expenses' : '/expenses',
     },
@@ -74,7 +74,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
       label:    'Family Monthly Expenses',
       value:    formatCurrency(data.family_month_total ?? '0.00'),
       subtitle: 'All family members',
-      color:    'var(--card-expenses-color)',
+      color:    CARD_COLOR,
       icon:     Users,
       href:     '/admin/expenses',
     });
@@ -88,7 +88,7 @@ export const MonthlyOverviewCard = ({ scope = 'user', isAdmin = false }: Monthly
       : positive
       ? 'After expenses & savings'
       : 'Overspent this month',
-    color:    incomeAlert ? 'var(--card-alert-color)' : 'var(--card-balance-color)',
+    color:    CARD_COLOR,
     icon:     IndianRupee,
     href:     family ? '/admin/expenses' : '/expenses',
   });

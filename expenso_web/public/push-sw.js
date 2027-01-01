@@ -4,7 +4,7 @@
  *
  * - push:              show the reminder notification (sticky, one button) and
  *                      tell any open Expenso window to show the full-screen reminder.
- * - notificationclick: "Enter pending expenses" goes straight to Add Expense;
+ * - notificationclick: "Add expense" goes straight to Add Expense;
  *                      tapping the notification itself opens the full-screen reminder.
  */
 
@@ -29,7 +29,7 @@ self.addEventListener('push', (event) => {
       requireInteraction: true,
       vibrate: [200, 100, 200],
       data: { slot, url: data.url || '/expenses/new' },
-      actions: [{ action: 'enter', title: 'Enter pending expenses' }],
+      actions: [{ action: 'enter', title: 'Add expense' }],
     });
 
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

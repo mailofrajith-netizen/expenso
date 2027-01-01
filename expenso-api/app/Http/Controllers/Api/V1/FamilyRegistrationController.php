@@ -108,7 +108,7 @@ class FamilyRegistrationController extends Controller
     public function resendVerification(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'email' => 'required|email|exists:users,email',
+            'email' => 'required|email',
         ]);
 
         if ($validator->fails()) {
@@ -121,8 +121,10 @@ class FamilyRegistrationController extends Controller
 
         $user = User::whereRaw('LOWER(email) = ?', [strtolower($request->email)])->first();
 
-        if ($user->email_verified_at) {
-            return $this->error('Email is already verified.', 422);
+        // Same answer either way, so this cannot be used to look up who has an account.
+        $done = 'If that email is waiting to be verified, a new link is on its way.';
+        if (!$user || $user->email_verified_at) {
+            return $this->success(null, $done);
         }
 
         try {
@@ -130,9 +132,8 @@ class FamilyRegistrationController extends Controller
             Mail::to($user->email)->send(new EmailVerificationMail($user));
         } catch (\Throwable $e) {
             Log::error('Resend verification email failed: ' . $e->getMessage());
-            return $this->error('Failed to send email. Please try again.', 500);
         }
 
-        return $this->success(null, 'Verification email resent.');
+        return $this->success(null, $done);
     }
 }

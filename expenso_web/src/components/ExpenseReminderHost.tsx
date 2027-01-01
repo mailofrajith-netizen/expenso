@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import {
   clearReminderNotifications,
+  takePendingReminder,
   dismissPrompt,
   enableReminders,
   getReminderStatus,
@@ -64,6 +65,19 @@ export const ExpenseReminderHost = () => {
     navigator.serviceWorker.addEventListener('message', onMessage);
     return () => navigator.serviceWorker.removeEventListener('message', onMessage);
   }, [eligible, enterExpenses]);
+
+  // App opened (or brought back) from its icon while the reminder is still in the
+  // tray: show it full-screen, once.
+  useEffect(() => {
+    if (!eligible) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      void takePendingReminder().then((s) => { if (s) setSlot(asSlot(s)); });
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, [eligible]);
 
   // App opened from a notification tap: /dashboard?reminder=night
   useEffect(() => {
@@ -150,7 +164,7 @@ export const ExpenseReminderHost = () => {
               className="mt-10 flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-6 py-4 text-base font-semibold text-primary-900 shadow-premium-lg transition-transform hover:scale-[1.02] active:scale-[0.98]"
             >
               <PlusCircle className="h-5 w-5" />
-              Enter pending expenses
+              Add expense
             </button>
           </div>
         </div>

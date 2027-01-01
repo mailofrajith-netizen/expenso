@@ -136,6 +136,16 @@ export const clearReminderNotifications = async (): Promise<void> => {
   list?.forEach((n) => n.close());
 };
 
+/** The slot of a reminder still waiting in the tray, which is then cleared. */
+export const takePendingReminder = async (): Promise<string | null> => {
+  const reg = await getRegistration().catch(() => null);
+  const list = (await reg?.getNotifications({ tag: 'expense-reminder' })) ?? [];
+  if (list.length === 0) return null;
+  const slot = (list[list.length - 1].data as { slot?: string } | null)?.slot ?? 'night';
+  list.forEach((n) => n.close());
+  return slot;
+};
+
 /** Local dismissal of the "turn on reminders" prompt. */
 const PROMPT_KEY = 'expenso_reminder_prompt_dismissed';
 export const isPromptDismissed = (): boolean => {

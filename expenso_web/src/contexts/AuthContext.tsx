@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useEffect, useState } from 'react';
 import { authApi } from '../api/auth';
 import { getToken, removeToken, setToken, TOKEN_STORAGE_KEY } from '../api/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { markUnlocked, removeLock } from '../lib/appLock';
 import { disableReminders } from '../lib/pushReminders';
 import { clearSavedAccounts, forgetAccount, getSavedAccounts, saveAccount, type SavedAccount } from '../lib/savedAccounts';
 import type { AuthResponse, LoginCredentials, RegisterFamilyCredentials, User } from '../types';
@@ -42,6 +44,7 @@ const activate = (user: User, token: string, view: ViewMode = 'admin') => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const queryClient = useQueryClient();
   const [user, setUser]       = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode]   = useState<ViewMode>(() => {
@@ -84,6 +87,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = useCallback(async (credentials: LoginCredentials): Promise<{ user: User; code?: string }> => {
     const response: AuthResponse = await authApi.login(credentials);
+    queryClient.clear(); // nothing from an earlier session may show
+    markUnlocked();      // the password was just given
     setToken(response.token);
     setUser(response.user);
     saveAccount(response.user, response.token);
@@ -151,6 +156,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore
     } finally {
       clearSavedAccounts();
+      removeLock();
+      queryClient.clear();
       setAccounts([]);
       removeToken();
       setUser(null);

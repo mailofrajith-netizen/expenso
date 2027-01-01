@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, TrendingUp, Wallet, X } from 'lucide-react';
 import { useState } from 'react';
+import { BudgetMonthPicker } from '../../components/BudgetMonthPicker';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { PageLoader } from '../../components/LoadingSpinner';
@@ -123,14 +124,17 @@ function CategoryCard({ cat, colorMap }: { cat: BudgetUserBreakdown; colorMap: R
       )}
 
       {cat.users.length === 0 && (
-        <p className="text-xs text-gray-400 italic">No spending recorded yet this period.</p>
+        <p className="text-xs text-gray-400 italic">No spending recorded in this period.</p>
       )}
     </div>
   );
 }
 
 export const AdminBudgetPage = () => {
-  const { data: breakdown, isLoading, error } = useAdminBudgetBreakdown();
+  // Start date of the month being viewed; undefined is the current one.
+  const [month, setMonth] = useState<string | undefined>();
+  const isPast = month !== undefined;
+  const { data: breakdown, isLoading, error } = useAdminBudgetBreakdown(month);
   const [showExcessModal, setShowExcessModal] = useState(false);
   const [showNetBalance, setShowNetBalance]   = useState(false);
 
@@ -151,18 +155,20 @@ export const AdminBudgetPage = () => {
     return Object.fromEntries(allIds.map((id, i) => [id, USER_PALETTE[i % USER_PALETTE.length]]));
   })();
 
-  const now = new Date();
-  const periodLabel = now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-
   return (
     <div className="space-y-5">
       {/* Page header */}
       <div className="flex items-center gap-3">
         <Wallet className="h-6 w-6 text-primary-600 shrink-0" />
         <div>
-          <h1 className="text-xl font-semibold text-gray-900">Budget Overview</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{periodLabel} · Family spending vs budget limits</p>
+          <h1 className="text-xl font-semibold text-gray-900">Budget Tracker</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Family spending vs budget limits</p>
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <BudgetMonthPicker value={month} onChange={setMonth} />
+        {isPast && <p className="text-xs text-gray-500">Earlier month: budgets and spending as they were.</p>}
       </div>
 
       {isLoading ? (
@@ -171,8 +177,8 @@ export const AdminBudgetPage = () => {
         <ErrorMessage message="Failed to load budget data." />
       ) : !breakdown || breakdown.length === 0 ? (
         <EmptyState
-          title="No active budgets"
-          description="Set budget limits on expense categories to start tracking family spending here."
+          title={isPast ? 'No budgets were set for this month' : 'No active budgets'}
+          description={isPast ? 'Pick another month above.' : 'Set budget limits in Budget Planner to start tracking family spending here.'}
         />
       ) : (
         <>
@@ -192,7 +198,7 @@ export const AdminBudgetPage = () => {
 
             <div className="rounded-xl bg-blue-50 p-4 shadow-sm text-center">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-1">
-                {showNetBalance ? 'Net Balance' : 'Actual Required'}
+                {showNetBalance ? 'Net Balance' : isPast ? 'Unspent Budget' : 'Actual Required'}
               </p>
               <p className={`text-xl font-bold mb-1 ${showNetBalance && netBalance < 0 ? 'text-red-600' : 'text-blue-600'}`}>
                 {showNetBalance
@@ -200,7 +206,7 @@ export const AdminBudgetPage = () => {
                   : fmt(totalActualRequired)}
               </p>
               <p className="text-xs text-gray-400 mb-2">
-                {showNetBalance ? (netBalance < 0 ? 'Over total budget' : 'Total budget remaining') : 'Still needed this period'}
+                {showNetBalance ? (netBalance < 0 ? 'Over total budget' : 'Total budget remaining') : isPast ? 'Left unspent' : 'Still needed this period'}
               </p>
               {/* Segmented toggle */}
               <div className="flex rounded-lg bg-blue-100 p-0.5 gap-0.5">
@@ -212,7 +218,7 @@ export const AdminBudgetPage = () => {
                       : 'text-blue-400 hover:text-blue-600'
                   }`}
                 >
-                  Required
+                  {isPast ? 'Unspent' : 'Required'}
                 </button>
                 <button
                   onClick={() => setShowNetBalance(true)}

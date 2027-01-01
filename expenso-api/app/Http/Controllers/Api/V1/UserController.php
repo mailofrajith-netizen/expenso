@@ -38,6 +38,11 @@ class UserController extends Controller
 
         $user->save();
 
+        // A changed password signs out every other device.
+        if ($request->filled('password')) {
+            $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+        }
+
         return $this->success(new UserResource($user), 'Profile updated successfully.');
     }
 }
