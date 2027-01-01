@@ -320,49 +320,6 @@ class DashboardService
             ? $this->savingsBreakdown(Saving::with('savingCategory')->whereIn('user_id', $familyUserIds)->get(), $now, $cycle['start'], $cycle['end'])
             : $savingsBreakdown;
 
-        // Category spending trend — last 6 months (startOfMonth prevents Carbon month-end overflow)
-        $months = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $months[] = $now->copy()->startOfMonth()->subMonths($i);
-        }
-
-        $sixMonthsAgo    = $now->copy()->subMonths(5)->startOfMonth()->toDateString();
-        $categorySpending = Expense::whereIn('user_id', $familyUserIds)
-            ->where('expense_date', '>=', $sixMonthsAgo)
-            ->join('categories', 'expenses.category_id', '=', 'categories.id')
-            ->selectRaw('categories.id as cat_id, categories.name as cat_name, categories.color as cat_color, YEAR(expense_date) as yr, MONTH(expense_date) as mo, SUM(expenses.amount) as total')
-            ->groupBy('categories.id', 'categories.name', 'categories.color', 'yr', 'mo')
-            ->get();
-
-        $categoryMap = [];
-        foreach ($categorySpending as $row) {
-            $key = $row->cat_id;
-            if (! isset($categoryMap[$key])) {
-                $categoryMap[$key] = [
-                    'category_id'   => $row->cat_id,
-                    'category_name' => $row->cat_name,
-                    'color'         => $row->cat_color,
-                    'data'          => [],
-                ];
-            }
-            $categoryMap[$key]['data'][$row->yr . '-' . str_pad($row->mo, 2, '0', STR_PAD_LEFT)] = (float) $row->total;
-        }
-
-        $categoryTrend = [];
-        foreach ($categoryMap as $cat) {
-            $series = [];
-            foreach ($months as $m) {
-                $k        = $m->year . '-' . str_pad($m->month, 2, '0', STR_PAD_LEFT);
-                $series[] = ['month' => $m->format('M Y'), 'total' => $cat['data'][$k] ?? 0.0];
-            }
-            $categoryTrend[] = [
-                'category_id'   => $cat['category_id'],
-                'category_name' => $cat['category_name'],
-                'color'         => $cat['color'] ?: '#1a73e8',
-                'data'          => $series,
-            ];
-        }
-
         // ── Family-wide aggregates (used by admin stat cards) ─────────────────
         $familyMonthIncome = $familyId
             ? (float) Income::whereIn('user_id', $familyUserIds)
@@ -446,7 +403,6 @@ class DashboardService
             'all_time_savings'      => number_format((float) $allTimeSavings, 2, '.', ''),
             'savings_breakdown'        => $savingsBreakdown,
             'family_savings_breakdown' => $familySavingsBreakdown,
-            'category_trend'        => $categoryTrend,
             // Family-wide totals for admin stat cards
             'family_month_income'      => number_format($familyMonthIncome, 2, '.', ''),
             'family_net_balance'       => number_format($familyNetBalance, 2, '.', ''),

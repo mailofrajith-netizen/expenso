@@ -1,5 +1,5 @@
 ﻿import { zodResolver } from '@hookform/resolvers/zod';
-import { IndianRupee, Plus, Tag, ToggleLeft, ToggleRight, Trash2, Pencil, X } from 'lucide-react';
+import { AlertTriangle, IndianRupee, Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { EmojiPicker } from '../../components/EmojiPicker';
@@ -16,8 +16,8 @@ import {
   useToggleCategory,
   useUpdateCategory,
 } from '../../hooks/useCategories';
-import { useRemoveAdminBudget, useSaveAdminBudget } from '../../hooks/useBudgets';
-import type { BudgetFormData, Category } from '../../types';
+import { useRemoveAdminBudget, useSaveAdminBudget, useUserBudgets } from '../../hooks/useBudgets';
+import type { BudgetFormData, BudgetStatus, Category } from '../../types';
 
 const categorySchema = z.object({
   name:  z.string().min(1, 'Name is required').max(100),
@@ -46,6 +46,66 @@ const PERIODS = [
   { value: 'yearly',  label: 'Yearly' },
 ] as const;
 
+const rupees = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+const STATUS = {
+  ok:       { bar: 'bg-green-500', text: 'text-green-700' },
+  warning:  { bar: 'bg-amber-400', text: 'text-amber-700' },
+  exceeded: { bar: 'bg-red-500',   text: 'text-red-600' },
+} as const;
+
+/** Header: what is planned for the month and how much of it is used. */
+const PlannerSummary = ({ categories, budgets, onAdd }: { categories: Category[]; budgets: BudgetStatus[]; onAdd: () => void }) => {
+  // Weekly and yearly budgets cover other dates, so they are not added in.
+  const monthly = budgets.filter((b) => b.period === 'monthly');
+  const others  = budgets.length - monthly.length;
+  const planned = monthly.reduce((t, b) => t + b.limit, 0);
+  const spent   = monthly.reduce((t, b) => t + b.spent, 0);
+  const pct     = planned > 0 ? Math.round((spent / planned) * 100) : 0;
+  const active  = categories.filter((c) => c.is_active);
+  const without = active.filter((c) => !c.budget_limit).length;
+  const alerts  = budgets.filter((b) => b.status !== 'ok').length;
+
+  return (
+    <section className="stat-sheen rounded-2xl p-5 text-white shadow-lg sm:p-6" style={{ background: 'var(--card-networth-color)' }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-widest text-white/70">Monthly budget</p>
+          <p className="mt-1 text-3xl font-bold sm:text-4xl">{rupees(planned)}</p>
+        </div>
+        <button
+          onClick={onAdd}
+          className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-primary-900 transition-colors hover:bg-primary-50"
+        >
+          <Plus className="h-4 w-4" />
+          Add Category
+        </button>
+      </div>
+
+      <div className="mt-4">
+        <div className="h-2.5 overflow-hidden rounded-full bg-white/20">
+          <div className={`h-full rounded-full ${pct > 100 ? 'bg-red-400' : 'bg-white'}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+        </div>
+        <div className="mt-2 flex justify-between gap-3 text-sm text-white/80">
+          <span>{rupees(spent)} spent ({pct}%)</span>
+          <span>{spent > planned ? `${rupees(spent - planned)} over` : `${rupees(planned - spent)} left`}</span>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
+        <span className="rounded-full bg-white/15 px-3 py-1.5">{active.length} active {active.length === 1 ? 'category' : 'categories'}</span>
+        {without > 0 && <span className="rounded-full bg-white/15 px-3 py-1.5">{without} without a budget</span>}
+        {alerts > 0 && (
+          <span className="flex items-center gap-1 rounded-full bg-amber-300 px-3 py-1.5 text-amber-950">
+            <AlertTriangle className="h-3.5 w-3.5" />{alerts} near or over budget
+          </span>
+        )}
+        {others > 0 && <span className="rounded-full bg-white/15 px-3 py-1.5">{others} weekly/yearly not in total</span>}
+      </div>
+    </section>
+  );
+};
+
 export const AdminCategoriesPage = () => {
   const [isCatModalOpen, setIsCatModalOpen]   = useState(false);
   const [editTarget, setEditTarget]           = useState<Category | null>(null);
@@ -54,6 +114,8 @@ export const AdminCategoriesPage = () => {
   const [removeBudgetTarget, setRemoveBudgetTarget] = useState<Category | null>(null);
 
   const { data: categories, isLoading, error } = useCategories();
+  const { data: budgets }    = useUserBudgets();
+  const [deleteFailed, setDeleteFailed] = useState('');
   const createMutation       = useCreateCategory();
   const updateMutation       = useUpdateCategory();
   const toggleMutation       = useToggleCategory();
@@ -126,7 +188,12 @@ export const AdminCategoriesPage = () => {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await deleteMutation.mutateAsync(deleteTarget.id);
+    setDeleteFailed('');
+    try {
+      await deleteMutation.mutateAsync(deleteTarget.id);
+    } catch {
+      setDeleteFailed(`"${deleteTarget.name}" was not deleted. A category that has expenses can only be disabled.`);
+    }
     setDeleteTarget(null);
   };
 
@@ -136,173 +203,110 @@ export const AdminCategoriesPage = () => {
     setRemoveBudgetTarget(null);
   };
 
-  const formatBudgetInfo = (cat: Category) => {
-    if (!cat.budget_limit) return null;
-    return `₹${Number(cat.budget_limit).toLocaleString('en-IN')}/${cat.budget_period ?? 'monthly'}`;
-  };
+  const iconBtn = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white transition-colors';
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-gray-500">Your expense categories and the budget for each. A budget change applies from the current month on.</p>
-        <button
-          onClick={openAddModal}
-          className="flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-700 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Add Category
-        </button>
-      </div>
-
-      <div className="rounded-xl bg-white shadow-sm overflow-hidden">
-        {isLoading ? (
-          <PageLoader />
-        ) : error ? (
-          <ErrorMessage message="Failed to load categories." className="m-4" />
-        ) : !categories?.length ? (
+      {isLoading ? (
+        <PageLoader />
+      ) : error ? (
+        <ErrorMessage message="Failed to load categories." />
+      ) : !categories?.length ? (
+        <div className="rounded-xl bg-white shadow-sm">
           <EmptyState
             title="No categories"
             description="Add your first category to get started."
             action={
-              <button
-                onClick={openAddModal}
-                className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
-              >
+              <button onClick={openAddModal} className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">
                 Add Category
               </button>
             }
           />
-        ) : (
-          <>
-          {/* Phones: one card per category, every action within thumb reach */}
-          <ul className="divide-y divide-gray-100 md:hidden">
+        </div>
+      ) : (
+        <>
+          {budgets && <PlannerSummary categories={categories} budgets={budgets} onAdd={openAddModal} />}
+
+          {deleteFailed && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{deleteFailed}</p>}
+
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {categories.map((category) => {
-              const budgetInfo = formatBudgetInfo(category);
-              const iconBtn = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 transition-colors';
+              const status    = budgets?.find((b) => b.category_id === category.id);
+              const hasBudget = !!category.budget_limit;
               return (
-                <li key={category.id} className={`p-4 ${category.is_active ? '' : 'bg-gray-50'}`}>
-                  <div className="flex items-center gap-3">
+                <li
+                  key={category.id}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-gray-200/70 bg-white shadow-sm"
+                >
+                  {/* Tinted with the category's own colour */}
+                  <div
+                    className={`flex items-center gap-3 p-4 ${category.is_active ? '' : 'opacity-60 grayscale'}`}
+                    style={{ background: `linear-gradient(120deg, ${category.color}2E 0%, ${category.color}0A 100%)` }}
+                  >
                     <span
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl ${category.is_active ? '' : 'opacity-50 grayscale'}`}
-                      style={{ backgroundColor: `${category.color}22` }}
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl shadow-sm"
+                      style={{ boxShadow: `0 0 0 2px ${category.color}55` }}
                     >
                       {category.icon}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-base font-semibold text-gray-900">{category.name}</p>
-                      <p className={`text-sm ${budgetInfo ? 'font-medium text-primary-700' : 'text-gray-400'}`}>{budgetInfo ?? 'No budget'}</p>
+                      <p className="text-sm text-gray-600">
+                        {hasBudget ? <><span className="font-semibold text-gray-900">{rupees(Number(category.budget_limit))}</span> {category.budget_period ?? 'monthly'}</> : 'No budget'}
+                      </p>
                     </div>
-                    {!category.is_active && (
-                      <span className="shrink-0 rounded-full bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">Inactive</span>
-                    )}
+                    {!category.is_active && <span className="shrink-0 rounded-full bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700">Inactive</span>}
                   </div>
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      onClick={() => setBudgetTarget(category)}
-                      className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary-50 text-sm font-semibold text-primary-700 active:bg-primary-100"
-                    >
-                      <IndianRupee className="h-4 w-4" />
-                      {budgetInfo ? 'Edit budget' : 'Set budget'}
-                    </button>
-                    {budgetInfo && (
-                      <button onClick={() => setRemoveBudgetTarget(category)} aria-label={`Remove budget for ${category.name}`} className={`${iconBtn} text-gray-500 active:bg-gray-100`}>
-                        <X className="h-4 w-4" />
-                      </button>
+
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-4">
+                    {status ? (
+                      <div>
+                        <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                          <div className={`h-full rounded-full ${STATUS[status.status].bar}`} style={{ width: `${Math.min(status.percentage, 100)}%` }} />
+                        </div>
+                        <div className="mt-2 flex justify-between gap-3 text-xs text-gray-500">
+                          <span>{rupees(status.spent)} spent</span>
+                          <span className={`font-semibold ${STATUS[status.status].text}`}>
+                            {status.spent > status.limit ? `${rupees(status.spent - status.limit)} over` : `${rupees(status.limit - status.spent)} left`}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-gray-500">{category.is_active ? 'Set a budget to track spending here.' : 'Turn this category on to use it again.'}</p>
                     )}
-                    <button onClick={() => openEditModal(category)} aria-label={`Edit ${category.name}`} className={`${iconBtn} text-gray-600 active:bg-gray-100`}>
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => toggleMutation.mutate(category.id)}
-                      aria-label={`${category.is_active ? 'Disable' : 'Enable'} ${category.name}`}
-                      className={`${iconBtn} ${category.is_active ? 'text-green-600' : 'text-gray-400'} active:bg-gray-100`}
-                    >
-                      {category.is_active ? <ToggleRight className="h-5 w-5" /> : <ToggleLeft className="h-5 w-5" />}
-                    </button>
-                    <button onClick={() => setDeleteTarget(category)} aria-label={`Delete ${category.name}`} className={`${iconBtn} text-red-600 active:bg-red-50`}>
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setBudgetTarget(category)}
+                        className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-colors ${
+                          hasBudget ? 'bg-primary-50 text-primary-700 hover:bg-primary-100' : 'bg-primary-600 text-white hover:bg-primary-700'
+                        }`}
+                      >
+                        <IndianRupee className="h-4 w-4" />
+                        {hasBudget ? 'Edit budget' : 'Set budget'}
+                      </button>
+                      <button onClick={() => openEditModal(category)} aria-label={`Edit ${category.name}`} title="Edit category" className={`${iconBtn} text-gray-600 hover:bg-gray-100`}>
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => toggleMutation.mutate(category.id)}
+                        aria-label={`${category.is_active ? 'Disable' : 'Enable'} ${category.name}`}
+                        title={category.is_active ? 'Disable' : 'Enable'}
+                        className={`${iconBtn} ${category.is_active ? 'text-green-600' : 'text-gray-400'} hover:bg-gray-100`}
+                      >
+                        {category.is_active ? <ToggleRight className="h-5 w-5" /> : <ToggleLeft className="h-5 w-5" />}
+                      </button>
+                      <button onClick={() => { setDeleteFailed(''); setDeleteTarget(category); }} aria-label={`Delete ${category.name}`} title="Delete category" className={`${iconBtn} text-red-600 hover:bg-red-50`}>
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </li>
               );
             })}
           </ul>
-          <div className="hidden overflow-x-auto md:block">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-100 bg-gray-50">
-                <th className="px-4 py-3 text-left text-[13px] font-semibold uppercase tracking-wide text-gray-500">Category</th>
-                <th className="px-4 py-3 text-left text-[13px] font-semibold uppercase tracking-wide text-gray-500">Icon</th>
-                <th className="px-4 py-3 text-left text-[13px] font-semibold uppercase tracking-wide text-gray-500">Color</th>
-                <th className="px-4 py-3 text-left text-[13px] font-semibold uppercase tracking-wide text-gray-500">Budget</th>
-                <th className="px-4 py-3 text-left text-[13px] font-semibold uppercase tracking-wide text-gray-500">Status</th>
-                <th className="px-4 py-3 text-center text-[13px] font-semibold uppercase tracking-wide text-gray-500">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {categories.map((category) => {
-                const budgetInfo = formatBudgetInfo(category);
-                return (
-                  <tr key={category.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900">{category.name}</td>
-                    <td className="px-4 py-3 text-lg">{category.icon}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-full border border-gray-200" style={{ backgroundColor: category.color }} />
-                        <span className="text-xs text-gray-500 font-mono">{category.color}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      {budgetInfo ? (
-                        <div>
-                          <span className="text-xs font-medium text-gray-700">{budgetInfo}</span>
-                          <button
-                            onClick={() => setRemoveBudgetTarget(category)}
-                            className="ml-2 text-xs text-red-400 hover:text-red-600"
-                          >
-                            remove
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">No budget</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${category.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${category.is_active ? 'bg-green-500' : 'bg-gray-400'}`} />
-                        {category.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-center gap-2">
-                        <button onClick={() => openEditModal(category)} className="rounded-md px-2.5 py-1 text-xs font-medium text-primary-600 hover:bg-primary-50 transition-colors">Edit</button>
-                        <button
-                          onClick={() => setBudgetTarget(category)}
-                          className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
-                        >
-                          <IndianRupee className="h-3.5 w-3.5" />
-                          Set Budget
-                        </button>
-                        <button
-                          onClick={() => toggleMutation.mutate(category.id)}
-                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${category.is_active ? 'text-rose-600 hover:bg-rose-50' : 'text-green-600 hover:bg-green-50'}`}
-                        >
-                          {category.is_active ? <><ToggleLeft className="h-3.5 w-3.5" />Disable</> : <><ToggleRight className="h-3.5 w-3.5" />Enable</>}
-                        </button>
-                        <button onClick={() => setDeleteTarget(category)} className="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors">
-                          <Trash2 className="h-3.5 w-3.5" />Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          </div>
-          </>
-        )}
-      </div>
+        </>
+      )}
 
       {/* Category Add/Edit Modal */}
       <Modal isOpen={isCatModalOpen} onClose={closeCatModal} title={editTarget ? 'Edit Category' : 'Add Category'}>
@@ -340,7 +344,7 @@ export const AdminCategoriesPage = () => {
       </Modal>
 
       {/* Budget Set Modal */}
-      <Modal isOpen={!!budgetTarget} onClose={closeBudgetModal} title={`Set Budget — ${budgetTarget?.name ?? ''}`}>
+      <Modal isOpen={!!budgetTarget} onClose={closeBudgetModal} title={`${budgetTarget?.budget_limit ? 'Edit' : 'Set'} Budget: ${budgetTarget?.name ?? ''}`}>
         <form onSubmit={handleBudgetSubmit(onBudgetSubmit)} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-sm font-medium text-gray-700">Total Limit (₹) <span className="text-red-500">*</span></label>
@@ -388,6 +392,15 @@ export const AdminCategoriesPage = () => {
               {budgetSubmitting ? 'Saving...' : 'Save Budget'}
             </button>
           </div>
+          {budgetTarget?.budget_limit && (
+            <button
+              type="button"
+              onClick={() => { setRemoveBudgetTarget(budgetTarget); closeBudgetModal(); }}
+              className="w-full rounded-lg px-4 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+            >
+              Remove budget
+            </button>
+          )}
         </form>
       </Modal>
 
@@ -396,7 +409,7 @@ export const AdminCategoriesPage = () => {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title="Delete Category"
-        message={`Are you sure you want to delete "${deleteTarget?.name}"? This may affect existing expenses.`}
+        message={`Delete "${deleteTarget?.name}" and its budgets? A category that has expenses cannot be deleted; disable it instead.`}
         confirmLabel="Delete"
         isLoading={deleteMutation.isPending}
       />

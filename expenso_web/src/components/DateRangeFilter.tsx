@@ -54,6 +54,8 @@ export const DateRangeFilter = ({ from, to, onChange }: DateRangeFilterProps) =>
   };
 
   const field = 'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100';
+  // appearance-none + min-w-0: iPhones otherwise give date inputs a fixed width.
+  const dateField = `${field} h-10 w-full min-w-0 appearance-none sm:flex-1`;
   const cycles   = presets.filter((p) => p.group === 'cycle');
   const calendar = presets.filter((p) => p.group === 'calendar');
 
@@ -75,24 +77,26 @@ export const DateRangeFilter = ({ from, to, onChange }: DateRangeFilterProps) =>
           {selected === 'custom' && <option value="custom">Custom range</option>}
         </select>
       </div>
-      <div className="flex items-center gap-2">
-        <label className="flex flex-1 items-center gap-1.5 text-xs font-medium text-gray-500">
+      {/* Phones: two equal columns with the label above, so neither date can be pushed off screen */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-500 sm:flex-1 sm:flex-row sm:items-center sm:gap-1.5">
           From
-          <input type="date" value={from ?? ''} max={to || undefined} onChange={(e) => onChange(e.target.value || undefined, to)} className={`${field} flex-1`} />
+          <input type="date" value={from ?? ''} max={to || undefined} onChange={(e) => onChange(e.target.value || undefined, to)} className={dateField} />
         </label>
-        <label className="flex flex-1 items-center gap-1.5 text-xs font-medium text-gray-500">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-500 sm:flex-1 sm:flex-row sm:items-center sm:gap-1.5">
           To
-          <input type="date" value={to ?? ''} min={from || undefined} onChange={(e) => onChange(from, e.target.value || undefined)} className={`${field} flex-1`} />
+          <input type="date" value={to ?? ''} min={from || undefined} onChange={(e) => onChange(from, e.target.value || undefined)} className={dateField} />
         </label>
         {(from || to) && (
           <button
             type="button"
             onClick={() => onChange(undefined, undefined)}
-            className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+            className="col-span-2 flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 sm:w-10"
             title="Clear dates"
             aria-label="Clear dates"
           >
             <X className="h-4 w-4" />
+            <span className="sm:hidden">Clear dates</span>
           </button>
         )}
       </div>

@@ -9,7 +9,6 @@ import {
   ComposedChart,
   Legend,
   Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -56,7 +55,6 @@ export const DashboardPage = () => {
 
   const budgetStatuses    = data.budget_statuses ?? [];
   const budgetAlertsCount = data.budget_alerts_count ?? 0;
-  const categoryTrend     = data.category_trend ?? [];
 
   // ── Financial health alerts (admin only) ──────────────────────────────────
   const fh            = data.financial_health ?? null;
@@ -266,9 +264,7 @@ export const DashboardPage = () => {
         </div>
       )}
 
-      {/* ===== Section 4: Charts ===== */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left — Monthly Trend (ComposedChart: bars + savings line) */}
+      {/* ===== Section 4: Monthly Trend (bars + savings line) ===== */}
         <div className="rounded-xl bg-white p-6 shadow-sm">
           <h2 className="mb-4 text-lg font-semibold text-gray-900">Monthly Trend</h2>
           {data.monthly_trend?.length > 0 ? (
@@ -294,51 +290,6 @@ export const DashboardPage = () => {
             <EmptyState title="No data" description="No monthly data available yet." />
           )}
         </div>
-
-        {/* Right — Category Spending Trend (LineChart) */}
-        <div className="rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Category Spending Trend</h2>
-          {categoryTrend.length > 0 ? (
-            <ResponsiveContainer width="100%" height={280}>
-              <LineChart
-                data={(() => {
-                  // Flatten category_trend into [{month: string, Cat1: number, ...}] format
-                  type TrendRow = { month: string } & Record<string, number | string>;
-                  const monthSet = new Map<string, TrendRow>();
-                  categoryTrend.forEach((cat) => {
-                    cat.data.forEach((point) => {
-                      if (!monthSet.has(point.month)) {
-                        monthSet.set(point.month, { month: point.month });
-                      }
-                      const entry = monthSet.get(point.month)!;
-                      entry[cat.category_name] = point.total;
-                    });
-                  });
-                  return Array.from(monthSet.values());
-                })()}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#EEF0F4" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tickFormatter={(v) => `₹${v}`} tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ fontSize: '12px' }} />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
-                {categoryTrend.map((cat) => (
-                  <Line
-                    key={cat.category_id}
-                    type="monotone"
-                    dataKey={cat.category_name}
-                    stroke={cat.color}
-                    strokeWidth={2}
-                    dot={{ r: 3 }}
-                  />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <EmptyState title="No data" description="No category trend data available yet." />
-          )}
-        </div>
-      </div>
 
       {/* ===== Section 5: Income by Type pills ===== */}
       {data.income_by_type?.length > 0 && (
