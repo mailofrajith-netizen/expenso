@@ -134,6 +134,17 @@ Login checks `email_verified_at` and family status, returning error codes `EMAIL
 
 `FRONTEND_URL` must be set in the API `.env` or email links break.
 
+### Switching accounts on one device
+
+The profile menu switches between accounts signed in on that browser (`src/lib/savedAccounts.ts`,
+`expenso_accounts` in localStorage). Each account is signed in with its password once per device;
+after that, switching swaps the active `expenso_token`. Rules to keep:
+
+- **No API endpoint may issue a token for another user**: a member could then become the family admin.
+- Switching does a full page load on purpose, so no cached data from the previous account shows.
+- *Log out* signs out every saved account on the device. The super admin is never saved.
+- Tokens last 30 days (Sanctum `expiration`), after which that account must sign in again.
+
 ---
 
 ## Theming

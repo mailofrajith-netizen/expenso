@@ -1,6 +1,9 @@
 import { apiClient } from './client';
 import type { AuthResponse, LoginCredentials, RegisterFamilyCredentials, User } from '../types';
 
+/** Act as a saved account instead of the active one. */
+const as = (token?: string) => (token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+
 export const authApi = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     const response = await apiClient.post<AuthResponse>('/auth/login', {
@@ -27,12 +30,12 @@ export const authApi = {
     await apiClient.post('/auth/reset-password', { token, email, password, password_confirmation });
   },
 
-  logout: async (): Promise<void> => {
-    await apiClient.post('/auth/logout');
+  logout: async (token?: string): Promise<void> => {
+    await apiClient.post('/auth/logout', undefined, as(token));
   },
 
-  me: async (): Promise<User> => {
-    const response = await apiClient.get<User>('/auth/me');
+  me: async (token?: string): Promise<User> => {
+    const response = await apiClient.get<User>('/auth/me', as(token));
     return response.data;
   },
 };
