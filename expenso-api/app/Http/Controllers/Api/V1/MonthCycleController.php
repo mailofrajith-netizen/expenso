@@ -25,11 +25,12 @@ class MonthCycleController extends Controller
         return $this->success($this->payload($request->user()->family_id), 'Month cycles retrieved.');
     }
 
-    /** Start a new month on the given date (defaults to today). */
+    /** Start a new month: start date (default today) and planned end date (default a month later). */
     public function store(Request $request): JsonResponse
     {
         $request->validate([
             'start_date' => ['nullable', 'date_format:Y-m-d'],
+            'end_date'   => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         $familyId = $request->user()->family_id;
@@ -37,7 +38,9 @@ class MonthCycleController extends Controller
             ? Carbon::parse($request->start_date)
             : Carbon::parse($this->cycles->now()->toDateString());
 
-        $this->cycles->start($familyId, $date, $request->user()->id);
+        $end = $request->filled('end_date') ? Carbon::parse($request->end_date) : null;
+
+        $this->cycles->start($familyId, $date, $request->user()->id, $end);
 
         return $this->success($this->payload($familyId), 'New month started.', 201);
     }
@@ -66,6 +69,12 @@ class MonthCycleController extends Controller
                 'is_custom'  => $c['is_custom'],
             ],
             'cycles'  => $this->cycles->history($familyId),
+            'months'  => array_map(fn ($m) => [
+                'start_date' => $m['start']->toDateString(),
+                'end_date'   => $m['end']->toDateString(),
+                'label'      => $m['label'],
+                'is_current' => $m['is_current'],
+            ], $this->cycles->months($familyId)),
         ];
     }
 }

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { forgetAccountByToken } from '../lib/savedAccounts';
 
 const TOKEN_KEY = 'expenso_token';
 
@@ -12,7 +13,8 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
-  if (token) {
+  // A call may carry its own token (checking or signing out a saved account).
+  if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -44,14 +46,19 @@ apiClient.interceptors.response.use(
   (error) => {
     const url = error.config?.url ?? '';
     const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register');
-    const hasToken = !!localStorage.getItem(TOKEN_KEY);
-    if (error.response?.status === 401 && !isAuthEndpoint && hasToken) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    // Only the active session's own 401 signs the user out, not a saved account's.
+    const isActiveSession = !!token && error.config?.headers?.Authorization === `Bearer ${token}`;
+    if (error.response?.status === 401 && !isAuthEndpoint && isActiveSession) {
+      forgetAccountByToken(token);
       localStorage.removeItem(TOKEN_KEY);
       window.location.href = '/login';
     }
     return Promise.reject(error);
   }
 );
+
+export const TOKEN_STORAGE_KEY = TOKEN_KEY;
 
 export const setToken = (token: string) => {
   localStorage.setItem(TOKEN_KEY, token);

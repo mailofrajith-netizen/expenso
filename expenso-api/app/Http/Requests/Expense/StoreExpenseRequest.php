@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Expense;
 
+use App\Rules\VisibleToFamily;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreExpenseRequest extends FormRequest
@@ -14,7 +15,7 @@ class StoreExpenseRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category_id'    => ['required', 'integer', 'exists:categories,id,is_active,1'],
+            'category_id'    => ['required', 'integer', VisibleToFamily::in('categories')->where('is_active', 1)],
             'amount'         => ['required', 'numeric', 'min:0.01', 'max:9999999.99'],
             'notes'          => ['required', 'string', 'max:500'],
             'payment_method' => ['required', 'string', 'in:cash,upi,card,bank_transfer'],

@@ -5,11 +5,11 @@ import { Header } from './Header';
 
 const pageTitles: Record<string, string> = {
   '/admin':            'Dashboard',
-  '/admin/categories': 'Expense Categories',
+  '/admin/categories': 'Budget Planner',
   '/admin/expenses':   'All Expenses',
   '/admin/income':     'All Income',
   '/admin/users':      'Users',
-  '/admin/budgets':    'Budgets',
+  '/admin/budgets':    'Budget Tracker',
   '/admin/saving-categories': 'Savings Categories',
 };
 

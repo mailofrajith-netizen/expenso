@@ -2,8 +2,9 @@ import { apiClient } from './client';
 import type { BudgetFormData, BudgetStatus } from '../types';
 
 export const budgetApi = {
-  list: async (): Promise<BudgetStatus[]> => {
-    const r = await apiClient.get<BudgetStatus[]>('/budgets');
+  /** `month` is a month's start date; the current month when omitted. */
+  list: async (month?: string): Promise<BudgetStatus[]> => {
+    const r = await apiClient.get<BudgetStatus[]>('/budgets', { params: { month } });
     return r.data;
   },
 

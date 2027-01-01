@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { budgetApi } from '../api/budget';
 import type { BudgetFormData } from '../types';
 
-export const useUserBudgets = () => {
+export const useUserBudgets = (month?: string) => {
   return useQuery({
-    queryKey: ['budgets'],
-    queryFn: budgetApi.list,
+    queryKey: ['budgets', month ?? 'current'],
+    queryFn: () => budgetApi.list(month),
   });
 };
 
@@ -28,6 +28,7 @@ export const useSaveAdminBudget = () => {
   return useMutation({
     mutationFn: (data: BudgetFormData) => budgetApi.adminSave(data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-budget-breakdown'] });
       queryClient.invalidateQueries({ queryKey: ['admin-budgets'] });
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
       queryClient.invalidateQueries({ queryKey: ['budgets-summary'] });
@@ -42,6 +43,7 @@ export const useRemoveAdminBudget = () => {
   return useMutation({
     mutationFn: (categoryId: number) => budgetApi.adminRemove(categoryId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-budget-breakdown'] });
       queryClient.invalidateQueries({ queryKey: ['admin-budgets'] });
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
       queryClient.invalidateQueries({ queryKey: ['budgets-summary'] });

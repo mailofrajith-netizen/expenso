@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/AdminLayout';
+import { AppLockGate } from './components/AppLockGate';
 import { ExpenseReminderHost } from './components/ExpenseReminderHost';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -40,6 +41,7 @@ import { SavingsPage } from './pages/user/SavingsPage';
 export default function App() {
   return (
     <AuthProvider>
+      <AppLockGate>
       <BrowserRouter>
         <Routes>
           {/* Public routes */}
@@ -107,6 +109,7 @@ export default function App() {
         </Routes>
         <ExpenseReminderHost />
       </BrowserRouter>
+      </AppLockGate>
     </AuthProvider>
   );
 }

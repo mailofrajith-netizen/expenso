@@ -16,6 +16,13 @@ export const addDaysISO = (s: string, days: number): string => {
   return toLocalISO(d);
 };
 
+/** The last day of a month that starts on s: one month later, minus a day. */
+export const monthEndISO = (s: string): string => {
+  const d = parseLocalISO(s);
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate();
+  return addDaysISO(toLocalISO(new Date(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), lastDay))), -1);
+};
+
 /** Whole days from a to b (b − a). */
 export const daysBetween = (a: string, b: string): number =>
   Math.round((parseLocalISO(b).getTime() - parseLocalISO(a).getTime()) / 86_400_000);

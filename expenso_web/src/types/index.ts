@@ -173,6 +173,9 @@ export interface BudgetStatus {
   category_icon: string;
   category_color: string;
   period: string;
+  /** The dates `spent` covers. */
+  from: string;
+  to: string;
   limit: number;
   warning: number;
   spent: number;

@@ -61,10 +61,10 @@ export const useAdminBudgets = () => {
   });
 };
 
-export const useAdminBudgetBreakdown = () => {
+export const useAdminBudgetBreakdown = (month?: string) => {
   return useQuery({
-    queryKey: ['admin-budget-breakdown'],
-    queryFn: adminApi.getBudgetBreakdown,
+    queryKey: ['admin-budget-breakdown', month ?? 'current'],
+    queryFn: () => adminApi.getBudgetBreakdown(month),
   });
 };
 

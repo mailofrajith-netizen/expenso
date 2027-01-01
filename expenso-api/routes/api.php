@@ -137,7 +137,6 @@ Route::prefix('v1')->group(function () {
                     Route::post('budgets',                 [AdminBudgetController::class,    'store']);
                     Route::get('budgets/breakdown',        [AdminBudgetController::class,    'userBreakdown']);
                     Route::delete('budgets/{category_id}', [AdminBudgetController::class,    'destroy']);
-                    Route::put('settings',                [SettingsController::class,       'update']);
                 });
             });
 

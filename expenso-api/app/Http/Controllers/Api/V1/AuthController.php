@@ -13,17 +13,24 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class AuthController extends Controller
 {
     use ApiResponse;
+
+    /** A bcrypt hash that matches no password. */
+    private const DUMMY_HASH = '$2y$12$6q9CgSKMKhqopaXsl1YmsuevzjVSLxLK4Rp8.s1x2qFcQfX5mwlI2';
 
     public function login(LoginRequest $request): JsonResponse
     {
         $user = User::with('family')
             ->whereRaw('LOWER(email) = ?', [strtolower($request->email)])->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        // Always do the hash work, so timing does not reveal which emails exist.
+        $valid = Hash::check($request->password, $user?->password ?? self::DUMMY_HASH);
+
+        if (!$user || !$valid) {
             return $this->error('Invalid email or password.', 401);
         }
 
@@ -96,7 +103,7 @@ class AuthController extends Controller
         $request->validate([
             'token'                 => 'required|string',
             'email'                 => 'required|email',
-            'password'              => 'required|string|min:8|confirmed',
+            'password'              => ['required', 'string', 'confirmed', PasswordRule::defaults()],
         ]);
 
         $status = Password::reset(

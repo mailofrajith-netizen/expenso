@@ -15,11 +15,14 @@ class BudgetController extends Controller
     public function __construct(private BudgetService $budgetService) {}
 
     /**
-     * GET /budgets — family-wide budget statuses (admin-set limits, family spending)
+     * GET /budgets?month=Y-m-d — a month's budgets with family-wide spending.
+     * `month` is a month's start date (see GET /month-cycles); default: current.
      */
     public function index(Request $request): JsonResponse
     {
-        $statuses = $this->budgetService->getAllBudgetStatuses($request->user()->family_id);
+        $request->validate(['month' => ['nullable', 'date_format:Y-m-d']]);
+
+        $statuses = $this->budgetService->getAllBudgetStatuses($request->user()->family_id, $request->input('month'));
         return $this->success($statuses, 'Budgets retrieved successfully.');
     }
 

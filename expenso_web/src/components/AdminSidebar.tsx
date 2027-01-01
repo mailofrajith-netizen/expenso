@@ -1,17 +1,12 @@
-import { BarChart2, ChevronDown, HandCoins, Layers, LayoutDashboard, Receipt, Tag, TrendingUp, UserCheck, Users, Wallet, X } from 'lucide-react';
-import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { BarChart2, ClipboardList, LayoutDashboard, Receipt, TrendingUp, UserCheck, Users, Wallet, X } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
 import { InstallAppButton } from './InstallAppButton';
 
-const CATEGORY_SUBS = [
-  { to: '/admin/categories',        icon: Tag,       label: 'Expense Categories' },
-  { to: '/admin/saving-categories', icon: HandCoins, label: 'Savings Categories' },
-];
-
-// Dashboard always first; rest sorted alphabetically
+// Dashboard first, then the budget pages
 const adminNavItems = [
   { to: '/admin',                   icon: LayoutDashboard, label: 'Dashboard',      end: true },
-  { to: '/admin/budgets',           icon: Wallet,          label: 'Budgets' },
+  { to: '/admin/categories',        icon: ClipboardList,   label: 'Budget Planner' },
+  { to: '/admin/budgets',           icon: Wallet,          label: 'Budget Tracker' },
   { to: '/admin/expenses',          icon: Receipt,         label: 'All Expenses' },
   { to: '/admin/income',            icon: TrendingUp,      label: 'All Income' },
   { to: '/admin/family/members',    icon: UserCheck,       label: 'Family Members' },
@@ -24,12 +19,6 @@ interface AdminSidebarProps {
 }
 
 export const AdminSidebar = ({ isOpen = false, onClose }: AdminSidebarProps) => {
-  const location = useLocation();
-
-  // Auto-expand if any category sub-route is active
-  const categoryActive  = CATEGORY_SUBS.some((s) => location.pathname.startsWith(s.to));
-  const [catOpen, setCatOpen] = useState(categoryActive);
-
   return (
     <>
       {/* Mobile backdrop */}
@@ -75,43 +64,6 @@ export const AdminSidebar = ({ isOpen = false, onClose }: AdminSidebarProps) => 
             <LayoutDashboard className="h-[18px] w-[18px]" />
             Dashboard
           </NavLink>
-
-          {/* Categories — collapsible group */}
-          <div>
-            <button
-              onClick={() => setCatOpen((v) => !v)}
-              className={`group relative flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[14px] font-medium transition-all ${
-                categoryActive ? 'sidebar-nav-active bg-white/[0.08] text-white' : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <Layers className="h-[18px] w-[18px]" />
-                Categories
-              </span>
-              <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${catOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            {/* Sub-items */}
-            {catOpen && (
-              <div className="mt-1 ml-4 space-y-0.5 border-l border-white/10 pl-3">
-                {CATEGORY_SUBS.map(({ to, icon: Icon, label }) => (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    onClick={onClose}
-                    className={({ isActive }) =>
-                      `group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-all ${
-                        isActive ? 'sidebar-nav-active bg-white/[0.08] text-white' : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
-                      }`
-                    }
-                  >
-                    <Icon className="h-4 w-4" />
-                    {label}
-                  </NavLink>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* Remaining nav items */}
           {adminNavItems.slice(1).map(({ to, icon: Icon, label }) => (

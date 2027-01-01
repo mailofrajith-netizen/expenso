@@ -7,6 +7,7 @@ use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use App\Services\BudgetService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,13 +16,13 @@ class CategoryController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(private BudgetService $budgets) {}
+
     public function index(Request $request): JsonResponse
     {
         $familyId = $request->user()->family_id;
 
-        $query = Category::where(function ($q) use ($familyId) {
-            $q->where('family_id', $familyId)->orWhereNull('family_id');
-        });
+        $query = Category::visibleTo($familyId);
 
         if ($request->user()->role->value === 'admin') {
             if ($request->has('is_active')) {
@@ -32,6 +33,7 @@ class CategoryController extends Controller
         }
 
         $categories = $query->orderBy('name')->get();
+        $this->budgets->attachCurrent($familyId, $categories);
 
         return $this->success(CategoryResource::collection($categories), 'Categories retrieved successfully.');
     }
@@ -51,7 +53,7 @@ class CategoryController extends Controller
 
     public function update(UpdateCategoryRequest $request, int $id): JsonResponse
     {
-        $category = Category::findOrFail($id);
+        $category = Category::visibleTo($request->user()->family_id)->findOrFail($id);
 
         $category->fill($request->only(['name', 'icon', 'color']));
         $category->save();
@@ -59,9 +61,9 @@ class CategoryController extends Controller
         return $this->success(new CategoryResource($category), 'Category updated successfully.');
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
-        $category = Category::findOrFail($id);
+        $category = Category::visibleTo($request->user()->family_id)->findOrFail($id);
 
         $hasExpenses = $category->expenses()->withTrashed()->exists();
         if ($hasExpenses) {
@@ -73,9 +75,9 @@ class CategoryController extends Controller
         return $this->success(null, 'Category deleted successfully.');
     }
 
-    public function toggle(int $id): JsonResponse
+    public function toggle(Request $request, int $id): JsonResponse
     {
-        $category = Category::findOrFail($id);
+        $category = Category::visibleTo($request->user()->family_id)->findOrFail($id);
 
         $category->is_active = !$category->is_active;
         $category->save();

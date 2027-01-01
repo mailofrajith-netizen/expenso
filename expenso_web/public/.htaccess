@@ -1,5 +1,11 @@
 Options -MultiViews
 RewriteEngine On
+
+# The API's folder sits inside this web root. Nothing in it (logs, source) may be
+# downloaded through the web panel's address; the API has its own (api.clodexit.com).
+RewriteCond %{HTTP_HOST} ^(www\.)?clodexit\.com$ [NC]
+RewriteRule ^(expenso-api|\.deploy_[a-z]+)(/|$) - [F,L,NC]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.html [QSA,L]
 
@@ -28,3 +34,14 @@ AddType application/manifest+json .webmanifest
 <FilesMatch "^(sw\.js|registerSW\.js|manifest\.webmanifest)$">
   Header set Cache-Control "no-cache, no-store, must-revalidate"
 </FilesMatch>
+
+# Security headers. If the panel ever needs another host (fonts, images, an API),
+# add it to the Content-Security-Policy or the browser will block it.
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.clodexit.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+</IfModule>

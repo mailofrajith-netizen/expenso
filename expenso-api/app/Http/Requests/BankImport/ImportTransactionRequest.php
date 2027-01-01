@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\BankImport;
 
+use App\Rules\VisibleToFamily;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ImportTransactionRequest extends FormRequest
@@ -20,7 +21,7 @@ class ImportTransactionRequest extends FormRequest
             'txn_date'       => ['required', 'date', 'before_or_equal:today'],
             'description'    => ['required', 'string', 'max:500'],
             'amount'         => ['required', 'numeric', 'min:0.01', 'max:9999999.99'],
-            'category_id'    => ['required', 'integer', 'exists:categories,id,is_active,1'],
+            'category_id'    => ['required', 'integer', VisibleToFamily::in('categories')->where('is_active', 1)],
         ];
     }
 }

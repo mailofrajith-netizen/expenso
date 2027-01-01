@@ -11,7 +11,7 @@ const pageTitles: Record<string, string> = {
   '/income/new':  'Add Income',
   '/savings':     'Savings',
   '/savings/new': 'Add Saving',
-  '/budgets':     'Budgets',
+  '/budgets':     'Budget Tracker',
   '/calendar':    'Calendar',
   '/gpay-import': 'GPay Import',
   '/bank-import': 'Bank Statement Import',

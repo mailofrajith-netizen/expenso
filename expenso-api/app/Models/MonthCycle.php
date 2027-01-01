@@ -10,6 +10,7 @@ class MonthCycle extends Model
     protected $fillable = [
         'family_id',
         'start_date',
+        'end_date',
         'started_by',
     ];
 
@@ -17,6 +18,7 @@ class MonthCycle extends Model
     {
         return [
             'start_date' => 'date',
+            'end_date'   => 'date',
         ];
     }
 
