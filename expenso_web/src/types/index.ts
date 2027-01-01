@@ -246,7 +246,6 @@ export interface DashboardData {
   all_time_savings: string;
   savings_breakdown?:        SavingsBreakdown;
   family_savings_breakdown?: SavingsBreakdown;
-  category_trend: { category_id: number; category_name: string; color: string; data: { month: string; total: number }[] }[];
   family_month_income?:     string;
   family_net_balance?:      string;
   /** Family equivalent of monthly_balance — income − (expenses + savings). */

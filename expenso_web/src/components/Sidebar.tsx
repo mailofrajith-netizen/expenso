@@ -7,7 +7,7 @@ const navItems = [
   { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/budgets',     icon: Wallet,          label: 'Budget Tracker' },
   { to: '/expenses',    icon: Receipt,         label: 'Expenses' },
-  { to: '/income',      icon: TrendingUp,      label: 'Income' },
+  { to: '/income',      icon: TrendingUp,      label: 'Personal Incomes' },
 ];
 
 interface SidebarProps {

@@ -7,7 +7,7 @@ const pageTitles: Record<string, string> = {
   '/dashboard':   'Dashboard',
   '/expenses':    'Expenses',
   '/expenses/new': 'Add Expense',
-  '/income':      'Income',
+  '/income':      'Personal Incomes',
   '/income/new':  'Add Income',
   '/savings':     'Savings',
   '/savings/new': 'Add Saving',
@@ -15,7 +15,7 @@ const pageTitles: Record<string, string> = {
   '/calendar':    'Calendar',
   '/gpay-import': 'GPay Import',
   '/bank-import': 'Bank Statement Import',
-  '/profile':     'Profile',
+  '/profile':     'Profile',
 };
 
 const getTitle = (pathname: string): string => {

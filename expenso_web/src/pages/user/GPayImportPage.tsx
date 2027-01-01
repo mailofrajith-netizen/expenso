@@ -234,7 +234,7 @@ export const GPayImportPage = () => {
             <p className="text-xs text-blue-700">
               These are incoming credits (refunds, cashbacks, reversals). They are shown here for
               reference only and are <strong>not counted as income</strong>. Your salary and other
-              earnings should be added separately via the <strong>Income</strong> module.
+              earnings should be added separately via the <strong>Personal Incomes</strong> page.
             </p>
           </div>
 

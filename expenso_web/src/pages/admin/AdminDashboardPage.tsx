@@ -1,18 +1,11 @@
-import { TrendingDown, TrendingUp } from 'lucide-react';
 import { MonthCycleBar } from '../../components/MonthCycleBar';
 import { useState } from 'react';
 import {
-  CartesianGrid,
   Cell,
-  Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
-  YAxis,
 } from 'recharts';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorMessage } from '../../components/ErrorMessage';
@@ -29,12 +22,9 @@ const formatCurrency = (value: number | string) =>
 const fmt = (v: string | number | undefined) =>
   `₹${Number(v ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 0 })}`;
 
-type TrendPeriod = '3M' | '6M';
-
 export const AdminDashboardPage = () => {
   const { data: analytics, isLoading: analyticsLoading, error } = useAdminAnalytics();
   const { data: dash, isLoading: dashLoading } = useDashboard();
-  const [trendPeriod, setTrendPeriod]       = useState<TrendPeriod>('3M');
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
 
   const isLoading = analyticsLoading || dashLoading;
@@ -42,32 +32,6 @@ export const AdminDashboardPage = () => {
   if (isLoading) return <PageLoader />;
   if (error)     return <ErrorMessage message="Failed to load analytics data." />;
   if (!analytics || !dash) return null;
-
-  // ── Category trend data ──────────────────────────────────────────────────
-  const categoryTrend = dash.category_trend ?? [];
-  const monthsToShow  = trendPeriod === '3M' ? 3 : 6;
-
-  // Build chart rows: [{month, Cat1, Cat2, ...}]
-  type TrendRow = { month: string } & Record<string, number | string>;
-  const monthSet = new Map<string, TrendRow>();
-  categoryTrend.forEach((cat) => {
-    cat.data.forEach((pt) => {
-      if (!monthSet.has(pt.month)) monthSet.set(pt.month, { month: pt.month });
-      const entry = monthSet.get(pt.month)!;
-      entry[cat.category_name] = pt.total;
-    });
-  });
-  const allTrendRows = Array.from(monthSet.values());
-  const trendRows    = allTrendRows.slice(-monthsToShow);
-
-  // Compute % change for each category (last month vs second-to-last month)
-  const categoryChanges = categoryTrend.map((cat) => {
-    const pts = cat.data.slice(-2);
-    const prev = pts[0]?.total ?? 0;
-    const curr = pts[1]?.total ?? 0;
-    const change = prev > 0 ? ((curr - prev) / prev) * 100 : null;
-    return { name: cat.category_name, color: cat.color, current: curr, change };
-  }).sort((a, b) => Math.abs(b.change ?? 0) - Math.abs(a.change ?? 0)).slice(0, 6);
 
   // ── Spending by Category (donut) ─────────────────────────────────────────
   const pieData = (dash.category_totals ?? []).map((c) => ({
@@ -99,11 +63,8 @@ export const AdminDashboardPage = () => {
         </section>
       </div>
 
-      {/* Charts row — Spending by Category LEFT, Trend RIGHT */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        {/* 1. Spending by Category — donut + list */}
-        <div className="rounded-xl bg-white p-6 shadow-sm flex flex-col">
+      {/* Spending by Category — donut + list */}
+      <div className="rounded-xl bg-white p-6 shadow-sm">
           <h2 className="mb-1 text-lg font-semibold text-gray-900">Spending by Category</h2>
           <p className="mb-4 text-xs text-gray-400">Family combined — {dash.period?.label}</p>
           {pieData.length > 0 ? (
@@ -140,60 +101,9 @@ export const AdminDashboardPage = () => {
           ) : (
             <EmptyState title="No data" description="No category data available yet." />
           )}
-        </div>
-
-        {/* 2. Category Spending Trend */}
-        <div className="rounded-xl bg-white p-6 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold text-gray-900">Category Spending Trend</h2>
-            {/* Smaller 3M/6M buttons */}
-            <div className="flex gap-0.5 rounded-md bg-gray-100 p-0.5">
-              {(['3M', '6M'] as TrendPeriod[]).map((p) => (
-                <button key={p} onClick={() => setTrendPeriod(p)}
-                  className={`rounded px-2 py-0.5 text-[10px] font-semibold transition-colors ${trendPeriod === p ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Smaller % change badges */}
-          {categoryChanges.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3">
-              {categoryChanges.map((c) => (
-                <span key={c.name} className="flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-medium border" style={{ borderColor: c.color + '55', backgroundColor: c.color + '15', color: c.color }}>
-                  {c.name.length > 8 ? c.name.slice(0, 7) + '…' : c.name}
-                  {c.change !== null && (
-                    <span className={`flex items-center ${c.change >= 0 ? 'text-red-500' : 'text-green-500'}`}>
-                      {c.change >= 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
-                      {Math.abs(c.change).toFixed(1)}%
-                    </span>
-                  )}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {trendRows.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={trendRows}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EEF0F4" />
-                <XAxis dataKey="month" tick={{ fontSize: 10 }} />
-                <YAxis tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} tick={{ fontSize: 10 }} />
-                <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ fontSize: '11px' }} />
-                {categoryTrend.map((cat) => (
-                  <Line key={cat.category_id} type="monotone" dataKey={cat.category_name} stroke={cat.color || '#1F3D7A'} strokeWidth={2} dot={{ r: 3 }} />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <EmptyState title="No trend data" description="Add expenses to see category trends." />
-          )}
-        </div>
-
       </div>
 
-      {/* 3. Top Spenders — accent-colored headers, 3 top categories */}
+      {/* Top Spenders — accent-colored headers, 3 top categories */}
       <div className="rounded-xl bg-white shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b" style={{ borderColor: 'var(--accent-ring)' }}>
           <h2 className="text-lg font-semibold" style={{ color: 'var(--accent)' }}>Top Spenders — {analytics.period.label}</h2>
